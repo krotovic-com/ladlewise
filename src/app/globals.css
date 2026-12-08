@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* Brand tokens from the approved Figma file ("Turmeric and basil"). */
+@theme {
+  --color-turmeric: #f4b63f;
+  --color-mustard: #e9a62a;
+  --color-ink: #2a1d06;
+  --color-ink-muted: #6b5b3e;
+  --color-basil: #1f5c3a;
+  --color-basil-soft: #e3efe7;
+  --color-tomato: #c8412b;
+  --color-tomato-soft: #fbe4df;
+  --color-cream: #fff7e6;
+  --color-line: #efe6d2;
+  --color-surface: #ffffff;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-sora), var(--font-inter), ui-sans-serif, sans-serif;
+
+  --radius-md: 14px;
+
+  /* Type scale: Display, H2, Body, Small, Caption */
+  --text-display: 30px;
+  --text-display--line-height: 36px;
+  --text-h2: 18px;
+  --text-h2--line-height: 24px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
