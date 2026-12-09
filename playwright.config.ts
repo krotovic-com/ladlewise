@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_AUTH_SECRET } from "./tests/e2e/fixtures";
 
 // The standalone server does not read .env itself.
 try {
@@ -39,7 +40,7 @@ export default defineConfig({
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
       APP_URL: baseURL,
-      BETTER_AUTH_SECRET: "e2e-only-secret-0123456789abcdefghijkl",
+      BETTER_AUTH_SECRET: E2E_AUTH_SECRET,
       // Absolute: the standalone server changes its working directory.
       EMAIL_OUTBOX_DIR: path.resolve(".e2e-outbox"),
       RESEND_API_KEY: "",

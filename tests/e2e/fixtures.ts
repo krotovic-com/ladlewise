@@ -9,6 +9,14 @@ export const E2E_OWNER = {
   household: "E2E domácnost",
 };
 
+/** Has its own household with an API key, for the inventory tests. */
+export const E2E_COOK = {
+  email: "e2e-cook@example.com",
+  name: "Kuchař Zásob",
+  household: "E2E zásoby",
+};
+export const E2E_AUTH_SECRET = "e2e-only-secret-0123456789abcdefghijkl";
+
 type OutboxEmail = { to: string; subject: string; text: string };
 
 /** Waits for the newest email to `to` in the outbox and returns its link. */

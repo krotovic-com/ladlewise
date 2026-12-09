@@ -2,8 +2,17 @@ import { rm } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { seedOwner } from "@/lib/auth/seed-owner";
 import { createDb } from "@/lib/db/client";
-import { aiSettings, aiUsage, passkey, session } from "@/lib/db/schema";
-import { E2E_OUTBOX, E2E_OWNER } from "./fixtures";
+import {
+  aiSettings,
+  aiUsage,
+  inventoryItem,
+  passkey,
+  session,
+} from "@/lib/db/schema";
+import { encryptionKey } from "@/lib/ai/crypto";
+import { saveApiKey } from "@/lib/ai/settings";
+import { replayTransport } from "@/lib/ai/transport";
+import { E2E_AUTH_SECRET, E2E_COOK, E2E_OUTBOX, E2E_OWNER } from "./fixtures";
 
 /** Seeds the e2e owner account, resets its passkeys and empties the outbox. */
 export default async function globalSetup() {
@@ -26,6 +35,18 @@ export default async function globalSetup() {
     inputTokens: 1000,
     outputTokens: 500,
     costEur: 3.2,
+  });
+
+  // The cook starts with an empty inventory and a (replayed) API key.
+  const cook = await seedOwner(db, E2E_COOK);
+  await db.delete(session).where(eq(session.userId, cook.userId));
+  await db
+    .delete(inventoryItem)
+    .where(eq(inventoryItem.householdId, cook.householdId));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, cook.householdId));
+  await saveApiKey(db, cook.householdId, "sk-ant-e2e-cook-key-0000-c00k", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   await pool.end();
 }

@@ -24,7 +24,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`text-body flex h-[52px] w-full items-center justify-center rounded-md px-5 font-semibold transition-opacity disabled:opacity-60 ${variants[variant]} ${className}`}
+      className={`text-body flex h-[52px] ${/(^|\s)w-/.test(className) ? "" : "w-full"} items-center justify-center rounded-md px-5 font-semibold transition-opacity disabled:opacity-60 ${variants[variant]} ${className}`}
       {...props}
     />
   );

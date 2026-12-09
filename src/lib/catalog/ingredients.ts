@@ -1,3 +1,4 @@
+import { inArray } from "drizzle-orm";
 import type { Database } from "@/lib/db/client";
 import { ingredient } from "@/lib/db/schema";
 import { textKeys } from "@/lib/i18n/keys";
@@ -35,7 +36,15 @@ export async function findIngredientIdsByName(
   lang: string,
 ): Promise<string[]> {
   const keys = await findKeysByText(db, "ingredient.", name, lang);
-  return keys
+  const ids = keys
     .filter((k) => k.endsWith(".name"))
     .map((k) => k.slice("ingredient.".length, -".name".length));
+  if (ids.length === 0) return [];
+  // Skip names left behind by deleted ingredients.
+  const existing = await db
+    .select({ id: ingredient.id })
+    .from(ingredient)
+    .where(inArray(ingredient.id, ids));
+  const found = new Set(existing.map((row) => row.id));
+  return ids.filter((id) => found.has(id));
 }

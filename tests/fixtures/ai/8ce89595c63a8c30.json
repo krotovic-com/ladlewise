@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-haiku-5-5",
+    "system": "You turn a short note about groceries into inventory items for a Czech household kitchen app.\n\nRules:\n- Write every name in Czech, in the nominative singular as a shop would label it, with a capital f",
+    "note": "Hand-written for the e2e inventory test; re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_inventory_text",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-haiku-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"items\":[{\"name\":\"Mléko polotučné\",\"quantity\":\"1 l\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":7,\"uncertain\":false},{\"name\":\"Vejce\",\"quantity\":\"6 ks\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":21,\"uncertain\":false},{\"name\":\"Kuřecí prsa\",\"quantity\":\"\",\"location\":\"fridge\",\"category\":\"meat\",\"shelfLifeDays\":2,\"uncertain\":false},{\"name\":\"Mozzarella\",\"quantity\":\"\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":5,\"uncertain\":true}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 612,
+      "output_tokens": 188,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
