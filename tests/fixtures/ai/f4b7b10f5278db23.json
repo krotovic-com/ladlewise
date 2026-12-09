@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You compare photos of a fridge, freezer or pantry with the household list (photo reconcile)",
+    "note": "Hand-written for the e2e photo reconcile (E2E_CHECKER, tests/fixtures/photos/fridge.jpg); re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_reconcile",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"known\":[{\"n\":1,\"seen\":\"unsure\",\"quantity\":\"\"},{\"n\":2,\"seen\":\"no\",\"quantity\":\"\"},{\"n\":3,\"seen\":\"yes\",\"quantity\":\"4 ks\"}],\"newItems\":[{\"name\":\"Máslo\",\"quantity\":\"1 ks\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":30,\"uncertain\":false}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1800,
+      "output_tokens": 120,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}

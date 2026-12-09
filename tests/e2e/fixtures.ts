@@ -38,6 +38,18 @@ export const E2E_HOST = {
 };
 export const E2E_PARTNER_EMAIL = "e2e-partner@example.com";
 
+/** Checks the fridge against a photo (tests/fixtures/photos/fridge.jpg). */
+export const E2E_CHECKER = {
+  email: "e2e-checker@example.com",
+  name: "Kontrolor",
+  household: "E2E kontrola",
+};
+export const E2E_CHECKER_FRIDGE = [
+  { name: "Jogurt", quantity: "2 ks" },
+  { name: "Mléko", quantity: "1 l" },
+  { name: "Vejce", quantity: "10 ks" },
+];
+
 export const E2E_SHOPPER = {
   email: "e2e-shopper@example.com",
   name: "Nakupující",

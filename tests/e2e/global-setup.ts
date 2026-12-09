@@ -34,6 +34,8 @@ import {
   E2E_SHOPPER,
   E2E_TASTER,
   E2E_HOST,
+  E2E_CHECKER,
+  E2E_CHECKER_FRIDGE,
   E2E_PARTNER_EMAIL,
   E2E_SHOPPING_LIST,
   E2E_COOK_RECIPE,
@@ -104,6 +106,7 @@ export default async function globalSetup() {
   await seedHomecook(db);
   await seedTaster(db);
   await seedHost(db);
+  await seedChecker(db);
   await pool.end();
 
   const pages = await servePages();
@@ -243,4 +246,27 @@ export async function seedHost(db: ReturnType<typeof createDb>["db"]) {
     .delete(invitation)
     .where(eq(invitation.organizationId, host.householdId));
   return host;
+}
+
+/** The checker has three fridge items and a replayed key. */
+export async function seedChecker(db: ReturnType<typeof createDb>["db"]) {
+  const checker = await seedOwner(db, E2E_CHECKER);
+  const hh = checker.householdId;
+  await db.delete(session).where(eq(session.userId, checker.userId));
+  await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, hh));
+  for (const item of E2E_CHECKER_FRIDGE) {
+    await db.insert(inventoryItem).values({
+      householdId: hh,
+      ingredientId: await ingredientIdFor(db, item.name, "cs"),
+      quantity: item.quantity,
+      location: "fridge",
+      addedBy: checker.userId,
+    });
+  }
+  await saveApiKey(db, hh, "sk-ant-e2e-checker-key-0000-chck", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
+  return checker;
 }
