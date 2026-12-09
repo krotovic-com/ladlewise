@@ -1,4 +1,6 @@
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { addItems } from "@/features/inventory/server/items";
 import { seedOwner } from "@/lib/auth/seed-owner";
@@ -25,7 +27,30 @@ import {
   E2E_COOK,
   E2E_OUTBOX,
   E2E_OWNER,
+  E2E_PAGES_PORT,
 } from "./fixtures";
+
+/** Serves tests/fixtures/pages/<name>.html at /recept/<name>. */
+export async function servePages(): Promise<Server> {
+  const server = createServer(async (request, response) => {
+    const name = request.url?.match(/^\/recept\/([a-z-]+)$/)?.[1];
+    const html = name
+      ? await readFile(
+          path.resolve("tests/fixtures/pages", `${name}.html`),
+        ).catch(() => null)
+      : null;
+    if (!html) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(html);
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(E2E_PAGES_PORT, "127.0.0.1", resolve),
+  );
+  return server;
+}
 
 /** Seeds the e2e owner account, resets its passkeys and empties the outbox. */
 export default async function globalSetup() {
@@ -64,6 +89,11 @@ export default async function globalSetup() {
 
   await seedChef(db);
   await pool.end();
+
+  const pages = await servePages();
+  return async () => {
+    await new Promise((resolve) => pages.close(resolve));
+  };
 }
 
 /**

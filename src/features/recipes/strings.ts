@@ -42,6 +42,7 @@ export function metaStrings(t: Translator) {
     },
     cooked: t("ui.recipes.cooked"),
     fromWeb: t("ui.recipes.from_web"),
+    tweaked: t("ui.recipes.tweaked"),
   };
 }
 export type MetaStrings = ReturnType<typeof metaStrings>;
@@ -89,6 +90,8 @@ export function cookbookStrings(t: Translator) {
     web: t("ui.recipes.cookbook.web"),
     empty: t("ui.recipes.cookbook.empty"),
     noMatch: t("ui.recipes.cookbook.no_match"),
+    importTitle: t("ui.recipes.cookbook.import_title"),
+    importBody: t("ui.recipes.cookbook.import_body"),
     meta: metaStrings(t),
   };
 }
@@ -127,6 +130,74 @@ export function detailStrings(t: Translator) {
     failed: t("ui.recipes.detail.failed"),
     meta: metaStrings(t),
     units: unitStrings(t),
+    tweak: tweakStrings(t),
   };
 }
 export type DetailStrings = ReturnType<typeof detailStrings>;
+
+export function importStrings(t: Translator) {
+  return {
+    title: t("ui.recipes.import.title"),
+    close: t("ui.recipes.import.close"),
+    url: t("ui.recipes.import.url"),
+    urlPlaceholder: t("ui.recipes.import.url_placeholder"),
+    read: t("ui.recipes.import.read"),
+    reading: t("ui.recipes.import.reading"),
+    errors: {
+      invalid_url: t("ui.recipes.import.error.invalid_url"),
+      blocked: t("ui.recipes.import.error.blocked"),
+      unreachable: t("ui.recipes.import.error.unreachable"),
+      not_html: t("ui.recipes.import.error.not_html"),
+      not_recipe: t("ui.recipes.import.error.not_recipe"),
+      no_key: t("ui.recipes.import.error.no_key"),
+      budget_exceeded: t("ui.recipes.import.error.budget_exceeded"),
+      failed: t("ui.recipes.import.error.failed"),
+    },
+  };
+}
+export type ImportStrings = ReturnType<typeof importStrings>;
+
+export function previewStrings(t: Translator) {
+  return {
+    done: t("ui.recipes.import.done"),
+    ingredients: {
+      one: t("ui.recipes.import.ingredients.one"),
+      few: t("ui.recipes.import.ingredients.few"),
+      other: t("ui.recipes.import.ingredients.other"),
+    },
+    steps: {
+      one: t("ui.recipes.import.steps.one"),
+      few: t("ui.recipes.import.steps.few"),
+      other: t("ui.recipes.import.steps.other"),
+    },
+    missing: t("ui.recipes.import.missing"),
+    have: t("ui.recipes.detail.have"),
+    staple: t("ui.recipes.detail.staple"),
+    tweakHint: t("ui.recipes.import.tweak_hint"),
+    addMissing: t("ui.recipes.import.add_missing"),
+    added: t("ui.recipes.import.added"),
+    save: t("ui.recipes.import.save"),
+    failed: t("ui.recipes.detail.failed"),
+    meta: metaStrings(t),
+    units: unitStrings(t),
+  };
+}
+export type PreviewStrings = ReturnType<typeof previewStrings>;
+
+export function tweakStrings(t: Translator) {
+  return {
+    open: t("ui.recipes.tweak.open"),
+    title: t("ui.recipes.tweak.title"),
+    label: t("ui.recipes.tweak.label"),
+    placeholder: t("ui.recipes.tweak.placeholder"),
+    suggestions: t("ui.recipes.tweak.suggestions").split("|"),
+    submit: t("ui.recipes.tweak.submit"),
+    working: t("ui.recipes.tweak.working"),
+    errors: {
+      no_key: t("ui.recipes.tweak.error.no_key"),
+      budget_exceeded: t("ui.recipes.tweak.error.budget_exceeded"),
+      failed: t("ui.recipes.tweak.error.failed"),
+    },
+  };
+}
+export type TweakStrings = ReturnType<typeof tweakStrings>;

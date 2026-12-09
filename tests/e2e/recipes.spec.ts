@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { E2E_CHEF, signInWithEmailLink } from "./fixtures";
+import { E2E_CHEF, E2E_RECIPE_URL, signInWithEmailLink } from "./fixtures";
+
+// One household, changed step by step.
+test.describe.configure({ mode: "serial" });
 
 test("suggests recipes from the inventory and saves one to the cookbook", async ({
   page,
@@ -73,4 +76,67 @@ test("suggests recipes from the inventory and saves one to the cookbook", async 
   await expect(saved).toBeHidden();
   await page.getByRole("button", { name: "Vše" }).click();
   await expect(saved).toBeVisible();
+});
+
+test("imports a recipe from a link and adjusts it with AI", async ({
+  page,
+}) => {
+  await signInWithEmailLink(page, E2E_CHEF.email);
+  await page.goto("/recipes/cookbook");
+  await page.getByRole("link", { name: /Importovat recept z odkazu/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Import receptu" }),
+  ).toBeVisible();
+
+  // The (replayed) recipe model reads a local test page.
+  await page.getByLabel("Odkaz na recept").fill(E2E_RECIPE_URL);
+  await page.getByRole("button", { name: "Načíst recept" }).click();
+  await expect(
+    page.getByText("AI recept přečetla a převedla na váš formát."),
+  ).toBeVisible();
+  const preview = page.getByRole("article");
+  await expect(preview.getByRole("heading")).toHaveText("Svíčková na smetaně");
+  for (const chip of ["3 h", "4 porce", "6 surovin", "5 kroků"]) {
+    await expect(preview.getByText(chip, { exact: true })).toBeVisible();
+  }
+  await expect(
+    preview.getByRole("listitem").filter({ hasText: "Cibule" }),
+  ).toContainText("Máte");
+  await expect(
+    preview.getByRole("listitem").filter({ hasText: "Hovězí zadní" }),
+  ).toContainText("Chybí");
+
+  await page.getByRole("button", { name: "Chybějící do nákupu" }).click();
+  await expect(page.getByRole("button", { name: "V nákupu ✓" })).toBeVisible();
+  await page.getByRole("button", { name: "Uložit", exact: true }).click();
+
+  // Saved: the recipe screen, then "Upravit s AI".
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Svíčková na smetaně" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "V kuchařce ✓" }),
+  ).toBeVisible();
+  await expect(page.getByText("⏱ 2 h")).toBeVisible();
+  await page.getByRole("button", { name: "Upravit s AI" }).click();
+  const sheet = page.getByRole("dialog", { name: "Upravit recept s AI" });
+  await sheet.getByRole("button", { name: "bez lepku" }).click();
+  await expect(sheet.getByLabel("Co změnit?")).toHaveValue("bez lepku");
+  await sheet.getByLabel("Co změnit?").fill("na 2 porce");
+  await sheet.getByRole("button", { name: "Upravit recept" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByText("Klasická česká svíčková, upravená na 2 porce."),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Suroviny" })
+      .getByRole("listitem")
+      .filter({ hasText: "Hovězí zadní" }),
+  ).toContainText("400 g");
+
+  await page.getByRole("link", { name: "Zpět" }).click();
+  await expect(
+    page.getByRole("link", { name: /Svíčková na smetaně/ }),
+  ).toContainText("3 h · upraveno AI (na 2 porce)");
 });

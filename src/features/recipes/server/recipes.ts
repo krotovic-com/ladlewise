@@ -7,6 +7,7 @@ import {
   isNotNull,
   lt,
   notExists,
+  or,
   sql,
 } from "drizzle-orm";
 import { ingredientIdFor } from "@/features/inventory/server/items";
@@ -172,8 +173,14 @@ export async function replaceIdeas(
       and(
         eq(recipe.householdId, scope.householdId),
         eq(recipe.saved, false),
-        isNotNull(recipe.suggestedAt),
-        lt(recipe.suggestedAt, now),
+        or(
+          and(isNotNull(recipe.suggestedAt), lt(recipe.suggestedAt, now)),
+          // Imports nobody kept for a day.
+          and(
+            eq(recipe.source, "url"),
+            lt(recipe.createdAt, new Date(now.getTime() - 24 * 3600 * 1000)),
+          ),
+        ),
         notExists(
           db
             .select({ one: sql`1` })
@@ -192,14 +199,80 @@ export async function replaceIdeas(
   return ids;
 }
 
-/** A recipe stored from a web page (used by the URL import). */
+/** A recipe read from a web page, unsaved until the person keeps it. */
 export async function addImportedRecipe(
   db: Database,
   scope: Scope,
   data: NewRecipe,
+  steps: NewStep[],
   sourceUrl: string,
+): Promise<string> {
+  const id = await insertRecipe(db, scope, data, { source: "url", sourceUrl });
+  await writeSteps(db, scope, id, steps);
+  return id;
+}
+
+/**
+ * Replaces a recipe's content with an AI-adjusted version, keeping its id,
+ * rating and place in the cookbook. `tweak` is what the person asked for.
+ */
+export async function replaceRecipeContent(
+  db: Database,
+  scope: Scope,
+  id: string,
+  data: NewRecipe,
+  steps: NewStep[],
+  tweak: string,
 ) {
-  return insertRecipe(db, scope, data, { source: "url", sourceUrl });
+  await ownRecipe(db, scope.householdId, id);
+  const ingredientIds: string[] = [];
+  for (const ingredient of data.ingredients) {
+    ingredientIds.push(
+      await ingredientIdFor(db, ingredient.name, scope.lang, { origin: "ai" }),
+    );
+  }
+  await db.transaction(async (tx) => {
+    await tx
+      .update(recipe)
+      .set({
+        servings: data.servings,
+        totalMinutes: data.totalMinutes,
+        difficulty: data.difficulty,
+      })
+      .where(eq(recipe.id, id));
+    await tx.delete(recipeIngredient).where(eq(recipeIngredient.recipeId, id));
+    await tx
+      .delete(translations)
+      .where(
+        sql`${translations.key} like ${`recipe.${id}.ingredient.%`} or ${translations.key} = ${textKeys.recipeIntro(id)}`,
+      );
+    if (data.ingredients.length > 0) {
+      await tx.insert(recipeIngredient).values(
+        data.ingredients.map((ingredient, position) => ({
+          recipeId: id,
+          position,
+          ingredientId: ingredientIds[position]!,
+          amount: ingredient.amount,
+          unit: ingredient.unit,
+          optional: ingredient.optional,
+          staple: ingredient.staple,
+        })),
+      );
+    }
+    const values: Record<string, string> = {
+      [textKeys.recipeTitle(id)]: data.title.trim(),
+      [textKeys.recipeTweak(id)]: tweak.trim(),
+    };
+    if (data.intro.trim()) values[textKeys.recipeIntro(id)] = data.intro.trim();
+    data.ingredients.forEach((ingredient, position) => {
+      if (ingredient.note.trim()) {
+        values[textKeys.recipeIngredientNote(id, position)] =
+          ingredient.note.trim();
+      }
+    });
+    await writeTexts(tx, values, scope.lang, "ai");
+  });
+  await writeSteps(db, scope, id, steps);
 }
 
 export type RecipeCard = {
@@ -211,6 +284,8 @@ export type RecipeCard = {
   rating: number | null;
   source: "ai" | "url";
   cookedCount: number;
+  /** What the AI was asked to change, if anything. */
+  tweak: string;
   /** Names of ingredients from the inventory. */
   uses: string[];
   /** Names of ingredients to buy (staples are left out). */
@@ -250,6 +325,7 @@ async function cards(
     db,
     [
       ...ids.map(textKeys.recipeTitle),
+      ...ids.map(textKeys.recipeTweak),
       ...new Set(
         ingredients.map((i) => textKeys.ingredientName(i.ingredientId)),
       ),
@@ -270,6 +346,7 @@ async function cards(
       rating: row.rating,
       source: row.source,
       cookedCount: cookedBy.get(row.id) ?? 0,
+      tweak: names.get(textKeys.recipeTweak(row.id)) ?? "",
       uses: own.filter((i) => atHome.has(i.ingredientId)).map(name),
       missing: own
         .filter((i) => !atHome.has(i.ingredientId) && !i.staple)

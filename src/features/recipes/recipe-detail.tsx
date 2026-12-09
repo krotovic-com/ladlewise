@@ -18,6 +18,7 @@ import { formatAmount } from "./amount";
 import { formatDuration, formatServings } from "./meta";
 import type { RecipeView } from "./server/recipes";
 import type { DetailStrings } from "./strings";
+import { TweakSheet } from "./tweak-sheet";
 
 const round = "flex rounded-full bg-white p-2.5";
 
@@ -36,6 +37,7 @@ export function RecipeDetail({
   const router = useRouter();
   const [servings, setServings] = useState(recipe.servings);
   const [rating, setRating] = useState(false);
+  const [tweaking, setTweaking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const scale = servings / recipe.servings;
@@ -120,14 +122,23 @@ export function RecipeDetail({
           </span>
         </div>
 
-        <Button
-          variant="secondary"
-          aria-pressed={recipe.saved}
-          disabled={pending}
-          onClick={() => run(() => setSavedAction(recipe.id, !recipe.saved))}
-        >
-          {recipe.saved ? strings.saved : strings.save}
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            aria-pressed={recipe.saved}
+            disabled={pending}
+            onClick={() => run(() => setSavedAction(recipe.id, !recipe.saved))}
+          >
+            {recipe.saved ? strings.saved : strings.save}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={pending || recipe.steps.length === 0}
+            onClick={() => setTweaking(true)}
+          >
+            {strings.tweak.open}
+          </Button>
+        </div>
         {failed && (
           <p role="alert" className="text-small text-tomato">
             {strings.failed}
@@ -212,6 +223,13 @@ export function RecipeDetail({
 
         <Steps recipe={recipe} strings={strings} lang={lang} />
       </div>
+
+      <TweakSheet
+        recipeId={recipe.id}
+        open={tweaking}
+        onClose={() => setTweaking(false)}
+        strings={strings.tweak}
+      />
 
       <BottomSheet
         open={rating}

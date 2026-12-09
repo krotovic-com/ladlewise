@@ -79,6 +79,22 @@ export function CookbookView({
         ))}
       </div>
 
+      <Link
+        href="/recipes/import"
+        className="bg-basil-soft text-basil flex items-center gap-3 rounded-2xl p-3"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white">
+          <MaskIcon name="link" size={18} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-small font-semibold">
+            {strings.importTitle}
+          </span>
+          <span className="text-caption font-medium">{strings.importBody}</span>
+        </span>
+        <MaskIcon name="chev" size={18} />
+      </Link>
+
       {recipes.length === 0 ? (
         <p className="text-body text-ink-muted">{strings.empty}</p>
       ) : shown.length === 0 ? (
@@ -90,14 +106,16 @@ export function CookbookView({
               recipe.totalMinutes
                 ? formatDuration(recipe.totalMinutes, lang, strings.meta)
                 : null,
-              recipe.source === "url"
-                ? strings.meta.fromWeb
-                : recipe.cookedCount > 0
-                  ? strings.meta.cooked.replace(
-                      "{count}",
-                      String(recipe.cookedCount),
-                    )
-                  : null,
+              recipe.tweak
+                ? strings.meta.tweaked.replace("{tweak}", recipe.tweak)
+                : recipe.source === "url"
+                  ? strings.meta.fromWeb
+                  : recipe.cookedCount > 0
+                    ? strings.meta.cooked.replace(
+                        "{count}",
+                        String(recipe.cookedCount),
+                      )
+                    : null,
             ].filter(Boolean);
             return (
               <li key={recipe.id}>

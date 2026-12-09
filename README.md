@@ -121,6 +121,12 @@ recipe is opened. Titles, intros, notes and steps live in `translations`
 missing ingredients can be put on the shopping list. The home screen shows
 what to use soon and links to the ideas.
 
+Recipes can also be imported from a link (`/recipes/import`): the server
+downloads the page (only public addresses, up to 2 MB, 10 s), prefers its
+schema.org Recipe data, and the recipe model rewrites it in the app's
+format. "Upravit s AI" rewrites a recipe in place ("bez lepku", "na 4
+porce") and the cookbook shows what was changed.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

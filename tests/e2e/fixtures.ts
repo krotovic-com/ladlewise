@@ -36,6 +36,10 @@ export const E2E_CHEF_PANTRY = [
   { name: "Cibule", quantity: "3 ks", location: "pantry", days: null },
 ] as const;
 
+/** A local page the recipe import reads (served by the global setup). */
+export const E2E_PAGES_PORT = 3199;
+export const E2E_RECIPE_URL = `http://127.0.0.1:${E2E_PAGES_PORT}/recept/svickova`;
+
 export const E2E_AUTH_SECRET = "e2e-only-secret-0123456789abcdefghijkl";
 
 type OutboxEmail = { to: string; subject: string; text: string };
