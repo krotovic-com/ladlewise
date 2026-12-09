@@ -1,3 +1,74 @@
 # Ladlewise
 
-A cooking and groceries companion powered by Claude.
+A mobile-first cooking and groceries companion: it keeps track of the food at
+home, suggests recipes from it with Claude, and guides you while cooking.
+The app is in Czech; every text is stored as a translation.
+
+## Stack
+
+Next.js (App Router) + TypeScript, Postgres + Drizzle ORM, pg-boss for
+background jobs, Tailwind CSS, Vitest and Playwright. One Docker image runs
+the app, the worker and migrations.
+
+## Local development
+
+Requirements: Node 22.12+, pnpm (via `corepack enable`), Docker.
+
+```sh
+cp .env.example .env
+pnpm install
+pnpm db:up          # Postgres in Docker on localhost:5432
+pnpm db:migrate     # apply migrations and seed UI strings
+pnpm dev            # http://localhost:3000
+pnpm worker         # background worker (optional for now)
+```
+
+### Checks
+
+Run everything locally before pushing. GitHub Actions minutes are limited, so
+CI is only the final gate.
+
+```sh
+pnpm check          # lint, format, types, Vitest, Playwright
+```
+
+- `pnpm test:unit`: fast tests next to the code (`src/**/*.test.ts`)
+- `pnpm test:integration`: tests against a real Postgres; they recreate the
+  `ladlewise_test` database (override with `TEST_DATABASE_URL`)
+- `pnpm test:e2e`: Playwright on a phone viewport against a production build.
+  Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chrome instead of
+  `pnpm exec playwright install chromium`.
+
+### Database changes
+
+Edit the schema in `src/lib/db/schema/`, then run `pnpm db:generate` and
+commit the generated SQL in `drizzle/`. Never edit an applied migration.
+
+## Translations
+
+Every localized text is a row in `translations(key, lang, value, origin)`.
+Tables never store localized text; they derive a key from their id, such as
+`recipe.<id>.title` or `ingredient.<id>.name`.
+
+- UI strings live in `src/lib/i18n/strings/cs.ts` and are written to the
+  table on every migrate run (rows edited by a person are kept).
+- Server components use `const t = await getT()` from `@/lib/i18n/server`.
+- Data texts are read with `getTexts(keys)`. A missing row falls back to
+  Czech.
+
+## Deploying to the home server
+
+Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the
+commit SHA and `latest`). On the server, with `docker/compose.yml`,
+`docker/backup.sh` and a `.env` based on `docker/.env.example`:
+
+```sh
+docker compose pull
+docker compose run --rm migrate
+docker compose up -d
+```
+
+The app listens on port 3000 (`APP_PORT`); Hearthgate handles HTTPS and
+routing. Postgres is dumped nightly to the `backups` volume and dumps older
+than 14 days are removed. Make a backup now with
+`docker compose exec backup sh /usr/local/bin/backup.sh --now`.
