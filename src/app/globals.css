@@ -23,6 +23,8 @@
   /* Type scale: Display, H2, Body, Small, Caption */
   --text-display: 30px;
   --text-display--line-height: 36px;
+  --text-h1: 24px;
+  --text-h1--line-height: 30px;
   --text-h2: 18px;
   --text-h2--line-height: 24px;
   --text-body: 15px;

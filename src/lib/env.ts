@@ -9,6 +9,17 @@ const serverEnvSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   /** Writes emails as JSON files here instead of sending them (dev, tests). */
   EMAIL_OUTBOX_DIR: z.string().optional(),
+  /**
+   * 32-byte key (base64) that encrypts stored Anthropic API keys. When it is
+   * missing, a key is derived from BETTER_AUTH_SECRET.
+   */
+  AI_KEY_ENCRYPTION_KEY: z.string().optional(),
+  /** Converts Anthropic's USD prices to EUR for the spend cap. */
+  USD_TO_EUR: z.coerce.number().positive().default(0.86),
+  /** "live" calls Claude, "record" also saves responses, "replay" only reads them (tests). */
+  AI_MODE: z.enum(["live", "replay", "record"]).default("live"),
+  /** Folder with recorded Claude responses for replay mode. */
+  AI_FIXTURES_DIR: z.string().default("tests/fixtures/ai"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

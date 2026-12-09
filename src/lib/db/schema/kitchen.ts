@@ -316,6 +316,10 @@ export const aiSettings = pgTable("ai_settings", {
     .references(() => organization.id, { onDelete: "cascade" }),
   /** AES-256-GCM ciphertext; never sent to the browser. */
   encryptedApiKey: text("encrypted_api_key"),
+  /** Last 4 characters of the key, to show a masked key without decrypting. */
+  apiKeyHint: text("api_key_hint"),
+  /** When the key last passed a check against the Anthropic API. */
+  apiKeyVerifiedAt: timestamp("api_key_verified_at", { withTimezone: true }),
   models: jsonb("models").$type<ModelChoices>().notNull().default({}),
   monthlyCapEur: numeric("monthly_cap_eur", {
     precision: 8,

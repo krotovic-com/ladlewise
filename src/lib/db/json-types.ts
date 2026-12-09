@@ -25,8 +25,15 @@ export const tasteProfileSchema = z.object({
 });
 export type TasteProfile = z.infer<typeof tasteProfileSchema>;
 
+/**
+ * Model slots shown in settings. Several use cases share one slot, e.g.
+ * fridge photos, photo reconcile and equipment photos all use "vision".
+ */
+export const MODEL_SLOTS = ["vision", "recipes", "cook_chat", "text"] as const;
+export type ModelSlot = (typeof MODEL_SLOTS)[number];
+
 export const modelChoicesSchema = z.partialRecord(
-  z.enum(AI_USE_CASES),
+  z.enum(MODEL_SLOTS),
   z.string().min(1),
 );
 export type ModelChoices = z.infer<typeof modelChoicesSchema>;
