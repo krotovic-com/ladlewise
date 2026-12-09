@@ -8,7 +8,7 @@ import {
 } from "@/lib/storage/uploads";
 
 /** Photo kinds the browser may upload here. */
-const KINDS = ["fridge", "shelf", "receipt", "cook_chat"] as const;
+const KINDS = ["fridge", "shelf", "receipt", "cook_chat", "equipment"] as const;
 type Kind = (typeof KINDS)[number];
 
 /** Saves one photo for the signed-in household. Answers `{ id }`. */

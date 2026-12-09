@@ -161,6 +161,22 @@ Leftovers are worked out in code from the recipe amount and the item's
 quantity when both are in grams, millilitres or pieces; otherwise the item
 is marked used up. Spoon and pinch amounts are left alone unless ticked.
 
+## Taste profile and kitchen equipment
+
+`src/features/taste`, `src/features/equipment`. The taste profile is per
+person (`user_settings`): diets and allergies are hard rules, plus
+dislikes, cuisines, servings and skill. Preset choices are stored as keys
+(`peanuts`, `italian`) with labels in `ui.taste.*`; the person's own
+entries are stored as typed. Recipe ideas follow the profile.
+
+Equipment is per household. One photo of an appliance or its rating plate
+goes to the vision model (`equipment_photo`), which returns the type, exact
+model and the features that matter for cooking; the photo is deleted
+right after. Entries can be edited and then count as the person's own.
+When a household has equipment, it is added to the recipe, steps and cook
+chat prompts so instructions name the right oven mode, temperature or hob
+level; without equipment the prompts are unchanged.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

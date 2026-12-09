@@ -4,6 +4,10 @@ import { listActiveItems } from "@/features/inventory/server/items";
 import { runStructured, type AiDeps } from "@/lib/ai/run";
 import { daysBetween } from "@/lib/dates";
 import type { Database } from "@/lib/db/client";
+import {
+  APPLIANCES_HEADING,
+  equipmentForPrompt,
+} from "@/features/equipment/server/equipment";
 import { tasteProfileSchema, type TasteProfile } from "@/lib/db/json-types";
 import { userSettings } from "@/lib/db/schema";
 import { UNITS } from "../amount";
@@ -339,9 +343,10 @@ export async function ideasPrompt(
   filters: IdeaFilters,
   today: string,
 ): Promise<string> {
-  const [items, profile] = await Promise.all([
+  const [items, profile, appliances] = await Promise.all([
     listActiveItems(db, scope.householdId, scope.lang),
     loadTasteProfile(db, scope.userId),
+    equipmentForPrompt(db, scope.householdId),
   ]);
   const inventory = items.map((item) => {
     const parts = [item.name];
@@ -357,6 +362,7 @@ export async function ideasPrompt(
     `Inventory, soonest to expire first:\n${inventory.join("\n") || "- (empty)"}`,
     `Wishes:\n${describeFilters(filters)}`,
     `Taste profile:\n${describeProfile(profile)}`,
+    ...(appliances ? [`${APPLIANCES_HEADING}\n${appliances}`] : []),
   ].join("\n\n");
 }
 
@@ -389,16 +395,19 @@ export async function suggestRecipes(
 }
 
 /** The user message for a steps request. Exported for fixture tooling. */
-export function stepsPrompt(recipe: {
-  title: string;
-  servings: number;
-  ingredients: {
-    name: string;
-    amount: number | null;
-    unit: string | null;
-    note: string;
-  }[];
-}): string {
+export function stepsPrompt(
+  recipe: {
+    title: string;
+    servings: number;
+    ingredients: {
+      name: string;
+      amount: number | null;
+      unit: string | null;
+      note: string;
+    }[];
+  },
+  appliances = "",
+): string {
   const ingredients = recipe.ingredients.map((i) => {
     const amount = [i.amount, i.unit].filter((v) => v != null).join(" ");
     return `- ${[i.name, amount, i.note].filter(Boolean).join(" · ")}`;
@@ -407,6 +416,7 @@ export function stepsPrompt(recipe: {
     `Recipe: ${recipe.title}`,
     `Servings: ${recipe.servings}`,
     `Ingredients:\n${ingredients.join("\n")}`,
+    ...(appliances ? [`${APPLIANCES_HEADING}\n${appliances}`] : []),
   ].join("\n\n");
 }
 
@@ -424,12 +434,13 @@ export async function writeRecipeSteps(
   );
   if (!recipe) throw new Error("Recipe not found.");
   if (recipe.steps.length > 0) return;
+  const appliances = await equipmentForPrompt(deps.db, scope.householdId);
   const { data } = await runStructured(deps, {
     householdId: scope.householdId,
     userId: scope.userId,
     useCase: "recipe_ideas",
     system: STEPS_SYSTEM_PROMPT,
-    messages: [{ role: "user", content: stepsPrompt(recipe) }],
+    messages: [{ role: "user", content: stepsPrompt(recipe, appliances) }],
     schema: stepsSchema,
     maxTokens: 6000,
   });

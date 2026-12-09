@@ -23,6 +23,13 @@ export const E2E_CHEF = {
 };
 
 /** Has a shopping list and an API key, for the shopping tests. */
+/** Sets up a taste profile and kitchen equipment from an empty start. */
+export const E2E_TASTER = {
+  email: "e2e-taster@example.com",
+  name: "Ochutnávač",
+  household: "E2E chutě",
+};
+
 export const E2E_SHOPPER = {
   email: "e2e-shopper@example.com",
   name: "Nakupující",
