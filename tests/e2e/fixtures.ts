@@ -30,6 +30,14 @@ export const E2E_TASTER = {
   household: "E2E chutě",
 };
 
+/** Invites E2E_PARTNER into their household. */
+export const E2E_HOST = {
+  email: "e2e-host@example.com",
+  name: "Hostitel",
+  household: "E2E sdílená",
+};
+export const E2E_PARTNER_EMAIL = "e2e-partner@example.com";
+
 export const E2E_SHOPPER = {
   email: "e2e-shopper@example.com",
   name: "Nakupující",

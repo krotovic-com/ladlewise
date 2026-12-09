@@ -3,6 +3,11 @@ import { getAuthTables } from "better-auth/db";
 import { magicLink, organization } from "better-auth/plugins";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  getInvitation,
+  listMembers,
+  listPendingInvites,
+} from "@/features/household/server/household";
 import { createAuth } from "@/lib/auth/config";
 import { seedOwner } from "@/lib/auth/seed-owner";
 import * as schema from "@/lib/db/schema";
@@ -159,5 +164,76 @@ describe("magic link sign-in", () => {
       headers: new Headers({ cookie }),
     });
     expect(session?.user.email).toBe("partner@example.com");
+  });
+});
+
+describe("household invitations", () => {
+  it("emails an invitation that the invited person accepts", async () => {
+    const { householdId } = await seedOwner(db, OWNER);
+    await requestLink(OWNER.email);
+    const { cookie: ownerCookie } = await openLink(sent.pop()!);
+
+    await auth.api.createInvitation({
+      headers: new Headers({ cookie: ownerCookie }),
+      body: {
+        email: "partner@example.com",
+        role: "admin",
+        organizationId: householdId,
+      },
+    });
+    const invitationMail = sent.pop()!;
+    expect(invitationMail.to).toBe("partner@example.com");
+    expect(invitationMail.subject).toBe("Lukáš vás zve do Ladlewise");
+    expect(invitationMail.text).toContain("Naše kuchyně");
+    const id = invitationMail.text.match(/\/invite\/(\S+)/)?.[1];
+    expect(id).toBeDefined();
+    expect(await listPendingInvites(db, householdId)).toHaveLength(1);
+    expect(await getInvitation(db, id!)).toMatchObject({
+      email: "partner@example.com",
+      household: "Naše kuchyně",
+      inviter: "Lukáš",
+      open: true,
+    });
+
+    // The partner signs up through a magic link (with a name), then accepts.
+    await auth.api.signInMagicLink({
+      body: { email: "partner@example.com", name: "Jana", callbackURL: "/" },
+      headers: new Headers(),
+    });
+    const { cookie } = await openLink(sent.pop()!);
+    const headers = new Headers({ cookie });
+    await auth.api.acceptInvitation({ headers, body: { invitationId: id! } });
+
+    const members = await listMembers(db, householdId);
+    expect(members.map((m) => [m.name, m.role])).toEqual([
+      ["Lukáš", "owner"],
+      ["Jana", "admin"],
+    ]);
+    expect(await getInvitation(db, id!)).toMatchObject({ open: false });
+    expect(await listPendingInvites(db, householdId)).toEqual([]);
+
+    // A later sign-in starts in the shared household.
+    await requestLink("partner@example.com");
+    const again = await openLink(sent.pop()!);
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie: again.cookie }),
+    });
+    expect(session?.session.activeOrganizationId).toBe(householdId);
+  });
+
+  it("replaces an earlier invitation for the same email", async () => {
+    const { householdId } = await seedOwner(db, OWNER);
+    await requestLink(OWNER.email);
+    const { cookie } = await openLink(sent.pop()!);
+    const headers = new Headers({ cookie });
+    const body = {
+      email: "partner@example.com",
+      role: "admin" as const,
+      organizationId: householdId,
+    };
+    await auth.api.createInvitation({ headers, body });
+    await auth.api.createInvitation({ headers, body });
+    expect(await listPendingInvites(db, householdId)).toHaveLength(1);
+    expect(sent.filter((m) => m.to === "partner@example.com")).toHaveLength(2);
   });
 });

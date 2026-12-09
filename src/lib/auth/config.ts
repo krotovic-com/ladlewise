@@ -9,6 +9,7 @@ import type { Database } from "@/lib/db/client";
 import * as schema from "@/lib/db/schema";
 import type { Email } from "@/lib/email";
 import type { Translator } from "@/lib/i18n/store";
+import { invitationEmail } from "./invitation-email";
 import { magicLinkEmail } from "./magic-link-email";
 
 export type AuthDeps = {
@@ -24,6 +25,8 @@ export type AuthDeps = {
 
 /** Magic links expire after 10 minutes and work once. */
 export const MAGIC_LINK_TTL_SECONDS = 10 * 60;
+/** Household invitations stay valid for a week. */
+export const INVITATION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 async function hasPendingInvitation(db: Database, email: string) {
   const [invite] = await db
@@ -123,6 +126,21 @@ export function createAuth(deps: AuthDeps) {
       }),
       organization({
         allowUserToCreateOrganization: false,
+        invitationExpiresIn: INVITATION_TTL_SECONDS,
+        // Inviting the same email again replaces the old invitation.
+        cancelPendingInvitationsOnReInvite: true,
+        sendInvitationEmail: async ({ id, email, organization, inviter }) => {
+          const t = await deps.translator();
+          await deps.sendEmail(
+            invitationEmail(
+              t,
+              email,
+              new URL(`/invite/${id}`, app.origin).toString(),
+              inviter.user.name || inviter.user.email,
+              organization.name,
+            ),
+          );
+        },
       }),
       // Must stay last: lets server actions set auth cookies.
       nextCookies(),

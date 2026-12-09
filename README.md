@@ -161,6 +161,16 @@ Leftovers are worked out in code from the recipe amount and the item's
 quantity when both are in grams, millilitres or pieces; otherwise the item
 is marked used up. Spoon and pinch amounts are left alone unless ticked.
 
+## Household invitations
+
+`src/features/household`, Better Auth's organization plugin. In Settings →
+"Domácnost a pozvánky" a member invites someone by email; the email links
+to `/invite/<id>` (public, valid 7 days; inviting the same email again
+replaces the old invitation). A new person enters their name and gets a
+magic link (sign-up is allowed only for emails with a pending invitation),
+then accepts and lands in the shared household. Everyone joins with the
+same role (`admin`), so any member can invite others.
+
 ## Taste profile and kitchen equipment
 
 `src/features/taste`, `src/features/equipment`. The taste profile is per

@@ -12,10 +12,12 @@ import {
   aiUsage,
   equipment,
   inventoryItem,
+  invitation,
   passkey,
   recipe,
   session,
   shoppingItem,
+  user,
   userSettings,
 } from "@/lib/db/schema";
 import { encryptionKey } from "@/lib/ai/crypto";
@@ -31,6 +33,8 @@ import {
   E2E_PAGES_PORT,
   E2E_SHOPPER,
   E2E_TASTER,
+  E2E_HOST,
+  E2E_PARTNER_EMAIL,
   E2E_SHOPPING_LIST,
   E2E_COOK_RECIPE,
   E2E_HOMECOOK,
@@ -99,6 +103,7 @@ export default async function globalSetup() {
   await seedShopper(db);
   await seedHomecook(db);
   await seedTaster(db);
+  await seedHost(db);
   await pool.end();
 
   const pages = await servePages();
@@ -227,4 +232,15 @@ export async function seedTaster(db: ReturnType<typeof createDb>["db"]) {
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   return taster;
+}
+
+/** The host's household has only the host: no invitations, no partner. */
+export async function seedHost(db: ReturnType<typeof createDb>["db"]) {
+  await db.delete(user).where(eq(user.email, E2E_PARTNER_EMAIL));
+  const host = await seedOwner(db, E2E_HOST);
+  await db.delete(session).where(eq(session.userId, host.userId));
+  await db
+    .delete(invitation)
+    .where(eq(invitation.organizationId, host.householdId));
+  return host;
 }
