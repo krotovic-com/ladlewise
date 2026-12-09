@@ -23,6 +23,43 @@ function shortDate(date: string, lang: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/**
+ * The item detail as a side panel next to the list on tablets and desktops
+ * (Figma Tablet/Desktop frame 06).
+ */
+export function ItemPanel({
+  item,
+  onClose,
+  closeLabel,
+  ...rest
+}: {
+  item: InventoryRow;
+  onClose: () => void;
+  closeLabel: string;
+  today: string;
+  lang: string;
+  strings: ItemSheetStrings;
+  locations: LocationStrings;
+  expiry: ExpiryStrings;
+}) {
+  return (
+    <aside
+      aria-label={item.name}
+      className="border-line relative flex w-[320px] shrink-0 flex-col self-start rounded-[20px] border bg-white p-5 pt-14 xl:w-[380px]"
+    >
+      <button
+        type="button"
+        aria-label={closeLabel}
+        onClick={onClose}
+        className="bg-cream absolute top-4 right-4 flex rounded-full p-2"
+      >
+        <MaskIcon name="x" size={16} />
+      </button>
+      <SheetBody key={item.id} item={item} onClose={onClose} {...rest} />
+    </aside>
+  );
+}
+
 /** Quick actions and edits for one inventory item (Figma frame 06). */
 export function ItemSheet({
   item,

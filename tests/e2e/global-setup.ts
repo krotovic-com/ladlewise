@@ -26,6 +26,7 @@ import { replayTransport } from "@/lib/ai/transport";
 import {
   E2E_AUTH_SECRET,
   E2E_CHEF,
+  E2E_VIEWERS,
   E2E_CHEF_PANTRY,
   E2E_COOK,
   E2E_OUTBOX,
@@ -102,6 +103,7 @@ export default async function globalSetup() {
   });
 
   await seedChef(db);
+  for (const viewer of Object.values(E2E_VIEWERS)) await seedViewer(db, viewer);
   await seedShopper(db);
   await seedHomecook(db);
   await seedTaster(db);
@@ -150,6 +152,31 @@ export async function seedChef(db: ReturnType<typeof createDb>["db"]) {
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   return { ...chef, today };
+}
+
+/** A viewer gets the chef's inventory and a fixed shopping list. */
+export async function seedViewer(
+  db: ReturnType<typeof createDb>["db"],
+  who: { email: string; name: string; household: string },
+) {
+  const viewer = await seedOwner(db, who);
+  const hh = viewer.householdId;
+  await db.delete(session).where(eq(session.userId, viewer.userId));
+  await db.delete(shoppingItem).where(eq(shoppingItem.householdId, hh));
+  await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
+  const today = todayIn(HOME_TIME_ZONE);
+  await addItems(
+    db,
+    { householdId: hh, userId: viewer.userId, lang: "cs" },
+    E2E_CHEF_PANTRY.map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      location: item.location,
+      expiresOn: item.days == null ? null : addDays(today, item.days),
+      expirySource: item.days == null ? null : ("user" as const),
+    })),
+  );
+  return viewer;
 }
 
 /** The shopper starts with a fixed list, an empty inventory and a key. */

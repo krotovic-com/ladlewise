@@ -65,6 +65,8 @@ export function inventoryViewStrings(t: Translator) {
     empty: t("ui.inventory.empty"),
     noMatch: t("ui.inventory.no_match"),
     add: t("ui.inventory.add"),
+    close: t("ui.inventory.item.close"),
+    check: t("ui.inventory.check.link"),
     expiry: expiryStrings(t),
     locations: locationStrings(t),
     sheet: itemSheetStrings(t),
