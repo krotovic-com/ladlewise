@@ -47,6 +47,7 @@ export default defineConfig({
       // Never call Claude from e2e tests.
       AI_MODE: "replay",
       AI_FIXTURES_DIR: path.resolve("tests/fixtures/ai"),
+      UPLOADS_DIR: path.resolve(".data/e2e-uploads"),
     },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,

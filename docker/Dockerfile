@@ -22,7 +22,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    MIGRATIONS_DIR=/app/drizzle
+    MIGRATIONS_DIR=/app/drizzle \
+    UPLOADS_DIR=/data/uploads
 RUN addgroup -S app && adduser -S app -G app \
     && mkdir -p /data/uploads && chown app:app /data/uploads
 COPY --from=build --chown=app:app /app/.next/standalone ./

@@ -14,6 +14,8 @@ const serverEnvSchema = z.object({
    * missing, a key is derived from BETTER_AUTH_SECRET.
    */
   AI_KEY_ENCRYPTION_KEY: z.string().optional(),
+  /** Folder for uploaded photos (a Docker volume in production). */
+  UPLOADS_DIR: z.string().default(".data/uploads"),
   /** Converts Anthropic's USD prices to EUR for the spend cap. */
   USD_TO_EUR: z.coerce.number().positive().default(0.86),
   /** "live" calls Claude, "record" also saves responses, "replay" only reads them (tests). */

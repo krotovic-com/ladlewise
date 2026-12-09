@@ -14,6 +14,11 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
 };
 
+/** Classes of a Button, for links that look like one. */
+export function buttonClass(variant: Variant = "primary", className = "") {
+  return `text-body flex h-[52px] ${/(^|\s)w-/.test(className) ? "" : "w-full"} items-center justify-center rounded-md px-5 font-semibold transition-opacity disabled:opacity-60 ${variants[variant]} ${className}`;
+}
+
 /** Main action button from the design system (52px high, radius md). */
 export function Button({
   variant = "primary",
@@ -24,7 +29,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`text-body flex h-[52px] ${/(^|\s)w-/.test(className) ? "" : "w-full"} items-center justify-center rounded-md px-5 font-semibold transition-opacity disabled:opacity-60 ${variants[variant]} ${className}`}
+      className={buttonClass(variant, className)}
       {...props}
     />
   );
