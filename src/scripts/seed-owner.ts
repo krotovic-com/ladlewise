@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { seedOwner } from "@/lib/auth/seed-owner";
+import { createSignInLink } from "@/lib/auth/sign-in-link";
 import { createDb } from "@/lib/db/client";
 
 const { values } = parseArgs({
@@ -33,7 +34,19 @@ try {
   console.log(
     `Owner ready: user ${result.userId}, household ${result.householdId}.`,
   );
-  console.log("Sign in with the email link, then add a passkey.");
+  const link = await createSignInLink(db, {
+    email: values.email,
+    appUrl: process.env.APP_URL ?? "http://localhost:3000",
+    secret: process.env.BETTER_AUTH_SECRET,
+  });
+  if (link) {
+    console.log(
+      `\nOne-time sign-in link (valid ${link.expiresInMinutes} minutes, works once):\n${link.url}\n`,
+    );
+    console.log(
+      "Open it, then add a passkey in Settings. Run this command again for a new link.",
+    );
+  }
 } catch (error) {
   console.error("Seeding the owner failed:", error);
   process.exitCode = 1;
