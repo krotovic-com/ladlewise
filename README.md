@@ -218,9 +218,11 @@ what is cached.
 
 ## Deploying to the home server
 
-Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the
-commit SHA and `latest`). On the server, with `docker/compose.yml`,
-`docker/backup.sh` and a `.env` based on `docker/.env.example`:
+Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` and the backup
+image `ghcr.io/krotovic-com/ladlewise-backup` (`docker/backup.Dockerfile`,
+Postgres with `docker/backup.sh` as its entrypoint), both tagged with the
+commit SHA and `latest`. On the server, with `docker/compose.yml` and a
+`.env` based on `docker/.env.example`:
 
 ```sh
 docker compose pull
@@ -243,4 +245,4 @@ docker compose run --rm migrate node dist/seed-owner.mjs --email you@example.com
 The app listens on port 3000 (`APP_PORT`); Hearthgate handles HTTPS and
 routing. Postgres is dumped nightly to the `backups` volume and dumps older
 than 14 days are removed. Make a backup now with
-`docker compose exec backup sh /usr/local/bin/backup.sh --now`.
+`docker compose exec backup backup.sh --now`.
