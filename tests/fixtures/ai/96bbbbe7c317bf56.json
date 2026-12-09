@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You look at a photo of a kitchen appliance, or of its rating plate, in a Czech household and identify it for a cooking app. The app later uses it to give model-specific instructions (o",
+    "note": "Hand-written for the e2e equipment photo (E2E_TASTER, tests/fixtures/photos/oven.jpg); re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_equipment",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"found\":true,\"applianceType\":\"oven\",\"label\":\"\",\"brand\":\"Bosch\",\"model\":\"HBA534BS0\",\"features\":[\"Horkovzduch 3D\",\"Gril\",\"Pizza\"],\"maxTempC\":275,\"notes\":\"\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1600,
+      "output_tokens": 90,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}

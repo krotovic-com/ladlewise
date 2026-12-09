@@ -4,6 +4,10 @@ import type {
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import { listActiveItems } from "@/features/inventory/server/items";
+import {
+  APPLIANCES_HEADING,
+  equipmentForPrompt,
+} from "@/features/equipment/server/equipment";
 import { getRecipe, type RecipeView } from "@/features/recipes/server/recipes";
 import { AiError } from "@/lib/ai/errors";
 import { runStructured, type AiDeps } from "@/lib/ai/run";
@@ -32,6 +36,7 @@ export const chatSchema = z.object({ reply: z.string() });
 export function cookContext(
   recipe: RecipeView,
   stock: { name: string; quantity: string }[],
+  appliances = "",
 ): string {
   const ingredients = recipe.ingredients.map((i) => {
     const amount = i.amount != null ? `${i.amount} ${i.unit ?? ""}`.trim() : "";
@@ -52,6 +57,7 @@ export function cookContext(
         .map((s) => `- ${s.name}${s.quantity ? `: ${s.quantity}` : ""}`)
         .join("\n") || "(empty)"
     }`,
+    ...(appliances ? [`${APPLIANCES_HEADING}\n${appliances}`] : []),
   ].join("\n\n");
 }
 
@@ -86,10 +92,11 @@ export async function askCook(
 ): Promise<AskResult> {
   const { db } = deps;
   const session = await ownSession(db, scope.householdId, sessionId);
-  const [recipe, stock, history] = await Promise.all([
+  const [recipe, stock, history, appliances] = await Promise.all([
     getRecipe(db, scope.householdId, scope.lang, session.recipeId),
     listActiveItems(db, scope.householdId, scope.lang),
     listChat(db, sessionId),
+    equipmentForPrompt(db, scope.householdId),
   ]);
   if (!recipe) throw new Error("Recipe not found.");
 
@@ -123,7 +130,7 @@ export async function askCook(
       householdId: scope.householdId,
       userId: scope.userId,
       useCase: "cook_chat",
-      system: `${COOK_CHAT_SYSTEM_PROMPT}\n\n${cookContext(recipe, stock)}`,
+      system: `${COOK_CHAT_SYSTEM_PROMPT}\n\n${cookContext(recipe, stock, appliances)}`,
       messages,
       schema: chatSchema,
       maxTokens: 1024,

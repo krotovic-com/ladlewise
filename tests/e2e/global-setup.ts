@@ -10,6 +10,7 @@ import { createDb } from "@/lib/db/client";
 import {
   aiSettings,
   aiUsage,
+  equipment,
   inventoryItem,
   passkey,
   recipe,
@@ -29,6 +30,7 @@ import {
   E2E_OWNER,
   E2E_PAGES_PORT,
   E2E_SHOPPER,
+  E2E_TASTER,
   E2E_SHOPPING_LIST,
   E2E_COOK_RECIPE,
   E2E_HOMECOOK,
@@ -96,6 +98,7 @@ export default async function globalSetup() {
   await seedChef(db);
   await seedShopper(db);
   await seedHomecook(db);
+  await seedTaster(db);
   await pool.end();
 
   const pages = await servePages();
@@ -209,4 +212,19 @@ export async function seedHomecook(db: ReturnType<typeof createDb>["db"]) {
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   return { ...homecook, recipeId };
+}
+
+/** The taster has no taste profile, no equipment and a replayed key. */
+export async function seedTaster(db: ReturnType<typeof createDb>["db"]) {
+  const taster = await seedOwner(db, E2E_TASTER);
+  const hh = taster.householdId;
+  await db.delete(session).where(eq(session.userId, taster.userId));
+  await db.delete(userSettings).where(eq(userSettings.userId, taster.userId));
+  await db.delete(equipment).where(eq(equipment.householdId, hh));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, hh));
+  await saveApiKey(db, hh, "sk-ant-e2e-taster-key-0000-tast", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
+  return taster;
 }

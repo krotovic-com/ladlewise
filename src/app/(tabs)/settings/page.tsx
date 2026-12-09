@@ -1,10 +1,15 @@
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
+import { listEquipment } from "@/features/equipment/server/equipment";
+import { equipmentSummary } from "@/features/equipment/strings";
+import { loadTasteProfile } from "@/features/taste/server/taste";
+import { tasteSummary } from "@/features/taste/summary";
 import { aiOverview } from "@/features/settings/ai-overview";
 import { householdSummary } from "@/features/settings/queries";
 import { SettingsRow } from "@/features/settings/settings-row";
 import { SignOutButton } from "@/features/account/sign-out-button";
 import { requireUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
 import { formatEur, pluralCategory } from "@/lib/i18n/format";
 import { currentLang, getT } from "@/lib/i18n/server";
 
@@ -21,12 +26,12 @@ async function Settings() {
   const [t, user] = await Promise.all([getT(), requireUser()]);
   const lang = currentLang();
   const householdId = user.householdId;
-  const [household, ai] = householdId
-    ? await Promise.all([
-        householdSummary(householdId),
-        aiOverview(householdId),
-      ])
-    : [null, null];
+  const [household, ai, profile, appliances] = await Promise.all([
+    householdId ? householdSummary(householdId) : null,
+    householdId ? aiOverview(householdId) : null,
+    loadTasteProfile(getDb(), user.id),
+    householdId ? listEquipment(getDb(), householdId) : [],
+  ]);
 
   const membersKey = {
     one: "ui.settings.members.one",
@@ -56,8 +61,8 @@ async function Settings() {
         </span>
       </section>
 
-      {ai && (
-        <nav className="flex flex-col">
+      <nav className="flex flex-col">
+        {ai && (
           <SettingsRow
             href="/settings/ai"
             icon="sparkle"
@@ -71,8 +76,22 @@ async function Settings() {
                 : t("ui.settings.ai.summary_no_key")
             }
           />
-        </nav>
-      )}
+        )}
+        <SettingsRow
+          href="/settings/taste"
+          icon="star"
+          title={t("ui.settings.taste.title")}
+          summary={tasteSummary(t, lang, profile)}
+        />
+        {householdId && (
+          <SettingsRow
+            href="/settings/equipment"
+            icon="oven"
+            title={t("ui.settings.equipment.title")}
+            summary={equipmentSummary(t, lang, appliances.length)}
+          />
+        )}
+      </nav>
       <div className="pt-4">
         <SignOutButton label={t("ui.account.sign_out")} />
       </div>
