@@ -152,6 +152,7 @@ export function ShoppingScan({
       active
       message={message}
       galleryLabel={strings.gallery}
+      drop={strings.drop}
       shutterLabel={strings.shutter}
       busy={busy}
       onPhotos={(photos) => void takePhotos(photos)}

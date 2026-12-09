@@ -353,6 +353,9 @@ export const cs = {
   "ui.inventory.photo.mode.fridge": "Lednice / police",
   "ui.inventory.photo.mode.receipt": "Účtenka",
   "ui.inventory.photo.gallery": "Vybrat z galerie",
+  "ui.camera.drop_title": "Přetáhněte fotky sem",
+  "ui.camera.drop_hint":
+    "Nebo je vyberte z počítače. Můžete přidat víc fotek najednou, AI je projde všechny.",
   "ui.inventory.photo.shutter": "Vyfotit",
   "ui.inventory.photo.done": "Hotovo",
   "ui.inventory.photo.type_instead": "Napsat ručně",
@@ -615,6 +618,8 @@ export const cs = {
   "ui.cook.prep.done": "Hotovo, začít vařit",
   "ui.cook.prep.task_done": "Hotovo",
   "ui.cook.step.label": "Krok {n} z {total}",
+  "ui.cook.step.short": "Krok {n}",
+  "ui.cook.step.up_next": "Další krok",
   "ui.cook.step.back": "Zpět",
   "ui.cook.step.next": "Další krok",
   "ui.cook.step.finish": "Dokončit",

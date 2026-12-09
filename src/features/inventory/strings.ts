@@ -52,6 +52,14 @@ export function itemSheetStrings(t: Translator) {
 export type ItemSheetStrings = ReturnType<typeof itemSheetStrings>;
 export type LocationStrings = ReturnType<typeof locationStrings>;
 
+/** The drag-and-drop area that replaces the camera on desktops. */
+export function dropStrings(t: Translator) {
+  return {
+    title: t("ui.camera.drop_title"),
+    hint: t("ui.camera.drop_hint"),
+  };
+}
+
 export function inventoryViewStrings(t: Translator) {
   return {
     title: t("ui.inventory.title"),
@@ -127,6 +135,7 @@ export function photoStrings(t: Translator) {
       receipt: t("ui.inventory.photo.mode.receipt"),
     },
     gallery: t("ui.inventory.photo.gallery"),
+    drop: dropStrings(t),
     shutter: t("ui.inventory.photo.shutter"),
     done: t("ui.inventory.photo.done"),
     typeInstead: t("ui.inventory.photo.type_instead"),
@@ -162,6 +171,7 @@ export function checkStrings(t: Translator) {
     close: photo.close,
     placeLabel: t("ui.inventory.check.place_label"),
     gallery: photo.gallery,
+    drop: photo.drop,
     shutter: photo.shutter,
     done: photo.done,
     aim: t("ui.inventory.check.aim"),
