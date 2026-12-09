@@ -11,3 +11,6 @@ playwright-report
 test-results
 tests
 *.md
+# Test tooling: it imports from tests/, which is not in the image.
+playwright.config.ts
+vitest.config.ts
