@@ -1,10 +1,15 @@
 import { PgBoss } from "pg-boss";
+import {
+  householdsWithInventory,
+  suggestStaples,
+} from "@/features/shopping/server/staples";
 import { createDb } from "@/lib/db/client";
 import { serverEnv } from "@/lib/env";
 import { localStorage } from "@/lib/storage";
 import { deleteExpiredUploads } from "@/lib/storage/uploads";
 
 const CLEANUP_UPLOADS = "cleanup-uploads";
+const SUGGEST_STAPLES = "suggest-staples";
 
 /**
  * Background worker. Runs from the same image as the app with
@@ -26,6 +31,21 @@ async function main() {
   await boss.work(CLEANUP_UPLOADS, async () => {
     const count = await deleteExpiredUploads(db, storage);
     if (count > 0) console.log(`[worker] deleted ${count} expired uploads`);
+  });
+
+  // Staples bought regularly that are gone from the inventory go on the
+  // shopping list. Ran-out and running-low items are added right away by
+  // the inventory actions; this catches the "regular" ones once a day.
+  await boss.createQueue(SUGGEST_STAPLES);
+  await boss.schedule(SUGGEST_STAPLES, "5 5 * * *", null, {
+    tz: "Europe/Prague",
+  });
+  await boss.work(SUGGEST_STAPLES, async () => {
+    let total = 0;
+    for (const householdId of await householdsWithInventory(db)) {
+      total += await suggestStaples(db, householdId);
+    }
+    if (total > 0) console.log(`[worker] suggested ${total} staples`);
   });
 
   console.log("[worker] started");

@@ -104,6 +104,12 @@ export const shoppingSource = pgEnum("shopping_source", [
   "staple",
   "manual",
 ]);
+/** Why a staple was suggested for the shopping list. */
+export const shoppingReason = pgEnum("shopping_reason", [
+  "ran_out",
+  "running_low",
+  "regular",
+]);
 export const shoppingStatus = pgEnum("shopping_status", [
   "open",
   "bought",
@@ -276,6 +282,8 @@ export const shoppingItem = pgTable(
       .references(() => ingredient.id, { onDelete: "restrict" }),
     quantity: text("quantity").notNull().default(""),
     source: shoppingSource("source").notNull(),
+    /** Set for suggested staples. */
+    reason: shoppingReason("reason"),
     recipeId: uuid("recipe_id").references(() => recipe.id, {
       onDelete: "set null",
     }),

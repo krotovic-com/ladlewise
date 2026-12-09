@@ -1,4 +1,4 @@
-import { and, eq, like, sql } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import type { Database } from "@/lib/db/client";
 import { translations, type NewTranslation } from "@/lib/db/schema";
 
@@ -69,4 +69,37 @@ export async function findKeysByText(
       ),
     );
   return rows.map((r) => r.key);
+}
+
+/**
+ * Shared texts (ingredient names, recipe titles, ...) by key, in `lang`
+ * with a fallback to `fallbackLang`.
+ */
+export async function loadTexts(
+  db: Database,
+  keys: string[],
+  lang: string,
+  fallbackLang = "cs",
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  if (keys.length === 0) return result;
+  const rows = await db
+    .select({
+      key: translations.key,
+      lang: translations.lang,
+      value: translations.value,
+    })
+    .from(translations)
+    .where(
+      and(
+        inArray(translations.key, keys),
+        inArray(translations.lang, [lang, fallbackLang]),
+      ),
+    );
+  for (const row of rows) {
+    if (row.lang === lang || !result.has(row.key)) {
+      result.set(row.key, row.value);
+    }
+  }
+  return result;
 }

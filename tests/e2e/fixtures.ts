@@ -22,6 +22,24 @@ export const E2E_CHEF = {
   household: "E2E recepty",
 };
 
+/** Has a shopping list and an API key, for the shopping tests. */
+export const E2E_SHOPPER = {
+  email: "e2e-shopper@example.com",
+  name: "Nakupující",
+  household: "E2E nákup",
+};
+
+/**
+ * The shopper's list, in order. The recorded scan of
+ * tests/fixtures/photos/receipt.jpg matches the first two.
+ */
+export const E2E_SHOPPING_LIST = [
+  { name: "Máslo", source: "manual" },
+  { name: "Cherry rajčata", source: "manual" },
+  { name: "Koriandr", source: "manual" },
+  { name: "Olivový olej", source: "staple" },
+] as const;
+
 /** The chef's inventory; expiry is days from today. */
 export const E2E_CHEF_PANTRY = [
   { name: "Kuřecí prsa", quantity: "cca 500 g", location: "fridge", days: 1 },

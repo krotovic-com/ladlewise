@@ -127,6 +127,22 @@ schema.org Recipe data, and the recipe model rewrites it in the app's
 format. "Upravit s AI" rewrites a recipe in place ("bez lepku", "na 4
 porce") and the cookbook shows what was changed.
 
+## Shopping list
+
+`src/features/shopping`. One list per household, grouped by where an item
+came from: missing recipe ingredients, suggested staples and items typed
+by hand. Staples are suggested without AI: when an item is used up or its
+quantity says little is left ("trocha", "na dně"), and once a day (worker
+job `suggest-staples`) for things added to the inventory on 3+ days in
+six weeks that are gone now. Removed suggestions stay away for two weeks.
+
+After shopping, `/shopping/scan` takes photos of the receipt or the
+groceries. One call to the vision model reads them and matches each
+purchase to a numbered copy of the open list; the person confirms, and
+matched items are ticked off and added to the inventory together with new
+finds. Receipt photos are kept for 30 days. Ticked items stay visible,
+crossed out, for 12 hours.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

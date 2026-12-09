@@ -24,7 +24,6 @@ export async function AppTabs() {
           href: "/shopping",
           icon: "cart",
           label: t("ui.nav.shopping"),
-          disabled: true,
         },
         { href: "/settings", icon: "settings", label: t("ui.nav.settings") },
       ]}

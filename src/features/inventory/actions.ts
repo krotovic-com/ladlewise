@@ -17,6 +17,7 @@ import {
 } from "./server/items";
 import { draftItemsFromText, MAX_TEXT_LENGTH } from "./server/parse";
 import { draftItemsFromPhotos } from "./server/photos";
+import { suggestStaples } from "@/features/shopping/server/staples";
 import { getStorage } from "@/lib/storage/server";
 import { discardUploads, settleUploads } from "@/lib/storage/uploads";
 
@@ -33,6 +34,13 @@ async function scope() {
 function changed() {
   revalidatePath("/inventory");
   revalidatePath("/");
+}
+
+/** Running low or out: suggest it for the shopping list. */
+async function restock(householdId: string) {
+  if ((await suggestStaples(getDb(), householdId)) > 0) {
+    revalidatePath("/shopping");
+  }
 }
 
 const isoDate = z.string().refine(isIsoDate);
@@ -123,6 +131,7 @@ export async function usedSomeAction(id: string, quantityLeft: string) {
     z.uuid().parse(id),
     quantity.parse(quantityLeft),
   );
+  await restock(s.householdId);
   changed();
 }
 
@@ -137,6 +146,7 @@ export async function finishItemAction(
     z.uuid().parse(id),
     z.enum(["used_up", "thrown_away"]).parse(how),
   );
+  await restock(s.householdId);
   changed();
 }
 
