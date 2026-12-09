@@ -10,6 +10,7 @@ import {
 } from "@/features/household/server/household";
 import { createAuth } from "@/lib/auth/config";
 import { seedOwner } from "@/lib/auth/seed-owner";
+import { createSignInLink } from "@/lib/auth/sign-in-link";
 import * as schema from "@/lib/db/schema";
 import type { Email } from "@/lib/email";
 import { seedUiStrings } from "@/lib/i18n/seed";
@@ -105,6 +106,44 @@ describe("seedOwner", () => {
       name: "Naše kuchyně",
       slug: "nase-kuchyne",
     });
+  });
+});
+
+describe("createSignInLink", () => {
+  it("returns a one-time link that signs the owner in, without email", async () => {
+    await seedOwner(db, OWNER);
+    const link = await createSignInLink(db, {
+      email: " Lukas@Example.com",
+      appUrl: "http://localhost:3000",
+      secret: "integration-test-secret-0123456789abcdef",
+    });
+    expect(link?.expiresInMinutes).toBe(10);
+    expect(sent).toHaveLength(0);
+
+    const { response, cookie } = await openLink({
+      to: OWNER.email,
+      subject: "",
+      text: link!.url,
+      html: "",
+    });
+    expect(response.status).toBe(302);
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie }),
+    });
+    expect(session?.user.email).toBe(OWNER.email);
+
+    // The link works once.
+    const again = await auth.handler(new Request(link!.url));
+    expect(again.headers.get("location")).toContain("error");
+  });
+
+  it("returns null for an email without an account", async () => {
+    const link = await createSignInLink(db, {
+      email: "stranger@example.com",
+      appUrl: "http://localhost:3000",
+      secret: "integration-test-secret-0123456789abcdef",
+    });
+    expect(link).toBeNull();
   });
 });
 

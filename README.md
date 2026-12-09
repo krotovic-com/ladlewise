@@ -54,7 +54,8 @@ Better Auth (`src/lib/auth`) handles sign-in, with no passwords:
 - **Magic links** are the backup: 10 minutes, single use, sent with Resend.
   Without `RESEND_API_KEY` the email is printed to the log.
 - **Sign-ups are closed.** The first account and its household come from
-  `pnpm seed:owner`. Later accounts can only be created for an email with a
+  `pnpm seed:owner`, which also prints a one-time sign-in link (10 minutes),
+  so the first sign-in does not depend on email. Later accounts can only be created for an email with a
   pending household invitation. Links are only sent to known or invited
   emails, and the form answers the same either way.
 - **Households** are Better Auth organizations. Each session starts in the
@@ -236,11 +237,21 @@ in `docker compose logs app` and nothing is served from a half-migrated
 database. Set `MIGRATE_ON_START=0` to turn this off and run
 `docker compose run --rm migrate` by hand instead.
 
-Create the first account once, then open the app and use the email link:
+Create the first account once:
 
 ```sh
 docker compose run --rm migrate node dist/seed-owner.mjs --email you@example.com --name "Your name" --household "Domácnost"
 ```
+
+It prints a one-time sign-in link, valid for 10 minutes. Open it, then add
+a passkey in Settings. Running the command again for the same email keeps
+the account and prints a new link, which also works if you lose access.
+
+If a sign-in email does not arrive, `docker compose logs app` says why:
+`[email] …` with the whole email when `RESEND_API_KEY` is empty, `Resend
+failed: …` when Resend refuses it, `[auth] no sign-in link sent` when the
+address has no account, and `Invalid origin` when the app is opened on a
+different address than `APP_URL`.
 
 The app listens on port 3000 (`APP_PORT`); Hearthgate handles HTTPS and
 routing. Postgres is dumped nightly to the `backups` volume and dumps older

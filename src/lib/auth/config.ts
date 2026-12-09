@@ -21,6 +21,11 @@ export type AuthDeps = {
   translator: () => Promise<Translator>;
   /** Off only in e2e tests, which sign in more often than the limit allows. */
   rateLimit?: boolean;
+  /**
+   * Receives magic links instead of emailing them. Used by the seed-owner
+   * script to print a sign-in link on the server.
+   */
+  deliverMagicLink?: (email: string, url: string) => Promise<void>;
 };
 
 /** Magic links expire after 10 minutes and work once. */
@@ -118,6 +123,15 @@ export function createAuth(deps: AuthDeps) {
             !(await userExists(db, email)) &&
             !(await hasPendingInvitation(db, email))
           ) {
+            // Say so in the server log only, so the owner can tell a
+            // mistyped email from an email problem.
+            console.info(
+              `[auth] no sign-in link sent: ${email} has no account or invitation`,
+            );
+            return;
+          }
+          if (deps.deliverMagicLink) {
+            await deps.deliverMagicLink(email, url);
             return;
           }
           const t = await deps.translator();
