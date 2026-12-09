@@ -55,7 +55,9 @@ test("owner signs in by email link, adds a passkey, and signs back in with it", 
   await signInWithEmailLink(page, E2E_OWNER.email);
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: `Dobrý den, ${E2E_OWNER.name}!` }),
+    page.getByRole("heading", {
+      name: new RegExp(`^Dobr(é ráno|ý den|ý večer), ${E2E_OWNER.name}$`),
+    }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Přidat passkey" }).click();
@@ -63,6 +65,10 @@ test("owner signs in by email link, adds a passkey, and signs back in with it", 
     page.getByRole("heading", { name: "Přidejte si passkey" }),
   ).toBeHidden();
 
+  await page
+    .getByRole("navigation", { name: "Hlavní navigace" })
+    .getByRole("link", { name: "Nastavení" })
+    .click();
   await page.getByRole("button", { name: "Odhlásit se" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
@@ -71,6 +77,8 @@ test("owner signs in by email link, adds a passkey, and signs back in with it", 
     .click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: `Dobrý den, ${E2E_OWNER.name}!` }),
+    page.getByRole("heading", {
+      name: new RegExp(`^Dobr(é ráno|ý den|ý večer), ${E2E_OWNER.name}$`),
+    }),
   ).toBeVisible();
 });

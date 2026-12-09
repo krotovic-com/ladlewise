@@ -48,6 +48,8 @@ export default defineConfig({
       AI_MODE: "replay",
       AI_FIXTURES_DIR: path.resolve("tests/fixtures/ai"),
       UPLOADS_DIR: path.resolve(".data/e2e-uploads"),
+      // Several tests sign in within seconds; the limit allows 3 per 10 s.
+      AUTH_RATE_LIMIT: "off",
     },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,

@@ -1,18 +1,31 @@
 import { rm } from "node:fs/promises";
 import { eq } from "drizzle-orm";
+import { addItems } from "@/features/inventory/server/items";
 import { seedOwner } from "@/lib/auth/seed-owner";
+import { deleteRecipe } from "@/lib/catalog/recipes";
+import { addDays, HOME_TIME_ZONE, todayIn } from "@/lib/dates";
 import { createDb } from "@/lib/db/client";
 import {
   aiSettings,
   aiUsage,
   inventoryItem,
   passkey,
+  recipe,
   session,
+  shoppingItem,
+  userSettings,
 } from "@/lib/db/schema";
 import { encryptionKey } from "@/lib/ai/crypto";
 import { saveApiKey } from "@/lib/ai/settings";
 import { replayTransport } from "@/lib/ai/transport";
-import { E2E_AUTH_SECRET, E2E_COOK, E2E_OUTBOX, E2E_OWNER } from "./fixtures";
+import {
+  E2E_AUTH_SECRET,
+  E2E_CHEF,
+  E2E_CHEF_PANTRY,
+  E2E_COOK,
+  E2E_OUTBOX,
+  E2E_OWNER,
+} from "./fixtures";
 
 /** Seeds the e2e owner account, resets its passkeys and empties the outbox. */
 export default async function globalSetup() {
@@ -48,5 +61,44 @@ export default async function globalSetup() {
     transport: replayTransport("unused"),
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
+
+  await seedChef(db);
   await pool.end();
+}
+
+/**
+ * The chef starts with a fixed inventory (expiry relative to today, so the
+ * recorded recipe prompt stays the same), no recipes and a replayed key.
+ */
+export async function seedChef(db: ReturnType<typeof createDb>["db"]) {
+  const chef = await seedOwner(db, E2E_CHEF);
+  const hh = chef.householdId;
+  await db.delete(session).where(eq(session.userId, chef.userId));
+  await db.delete(userSettings).where(eq(userSettings.userId, chef.userId));
+  await db.delete(shoppingItem).where(eq(shoppingItem.householdId, hh));
+  for (const { id } of await db
+    .select({ id: recipe.id })
+    .from(recipe)
+    .where(eq(recipe.householdId, hh))) {
+    await deleteRecipe(db, id);
+  }
+  await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, hh));
+  const today = todayIn(HOME_TIME_ZONE);
+  await addItems(
+    db,
+    { householdId: hh, userId: chef.userId, lang: "cs" },
+    E2E_CHEF_PANTRY.map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      location: item.location,
+      expiresOn: item.days == null ? null : addDays(today, item.days),
+      expirySource: item.days == null ? null : ("user" as const),
+    })),
+  );
+  await saveApiKey(db, hh, "sk-ant-e2e-chef-key-0000-chef", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
+  return { ...chef, today };
 }

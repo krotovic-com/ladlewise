@@ -7,6 +7,8 @@ const serverEnvSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   EMAIL_FROM: z.string().default("Ladlewise <ladlewise@localhost>"),
   RESEND_API_KEY: z.string().optional(),
+  /** "off" turns off sign-in rate limits (e2e tests only). */
+  AUTH_RATE_LIMIT: z.enum(["on", "off"]).default("on"),
   /** Writes emails as JSON files here instead of sending them (dev, tests). */
   EMAIL_OUTBOX_DIR: z.string().optional(),
   /**

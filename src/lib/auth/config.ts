@@ -18,6 +18,8 @@ export type AuthDeps = {
   secret?: string;
   sendEmail: (email: Email) => Promise<void>;
   translator: () => Promise<Translator>;
+  /** Off only in e2e tests, which sign in more often than the limit allows. */
+  rateLimit?: boolean;
 };
 
 /** Magic links expire after 10 minutes and work once. */
@@ -63,6 +65,8 @@ export function createAuth(deps: AuthDeps) {
     secret: deps.secret,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: { enabled: false },
+    // Undefined keeps Better Auth's default: on in production.
+    rateLimit: { enabled: deps.rateLimit },
     databaseHooks: {
       user: {
         create: {

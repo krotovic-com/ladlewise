@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { aiOverview } from "@/features/settings/ai-overview";
 import { householdSummary } from "@/features/settings/queries";
 import { SettingsRow } from "@/features/settings/settings-row";
+import { SignOutButton } from "@/features/account/sign-out-button";
 import { requireUser } from "@/lib/auth";
 import { formatEur, pluralCategory } from "@/lib/i18n/format";
 import { currentLang, getT } from "@/lib/i18n/server";
@@ -72,6 +73,9 @@ async function Settings() {
           />
         </nav>
       )}
+      <div className="pt-4">
+        <SignOutButton label={t("ui.account.sign_out")} />
+      </div>
     </div>
   );
 }

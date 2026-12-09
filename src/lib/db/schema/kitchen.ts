@@ -83,6 +83,11 @@ export const inventoryEventKind = pgEnum("inventory_event_kind", [
 ]);
 export const recipeSource = pgEnum("recipe_source", ["ai", "url"]);
 export const recipePhase = pgEnum("recipe_phase", ["table", "prep", "cook"]);
+export const recipeDifficulty = pgEnum("recipe_difficulty", [
+  "easy",
+  "medium",
+  "hard",
+]);
 export const metricUnit = pgEnum("metric_unit", [
   "g",
   "kg",
@@ -203,6 +208,12 @@ export const recipe = pgTable(
     sourceUrl: text("source_url"),
     servings: smallint("servings").notNull(),
     totalMinutes: smallint("total_minutes"),
+    difficulty: recipeDifficulty("difficulty"),
+    /**
+     * When the AI suggested it. Unsaved recipes of the latest suggestion
+     * round are the current ideas; older unsaved ones are cleaned up.
+     */
+    suggestedAt: timestamp("suggested_at", { withTimezone: true }),
     /** 1 to 5 stars, null until rated. */
     rating: smallint("rating"),
     saved: boolean("saved").notNull().default(false),
@@ -229,6 +240,8 @@ export const recipeIngredient = pgTable(
     amount: numeric("amount", { precision: 10, scale: 2, mode: "number" }),
     unit: metricUnit("unit"),
     optional: boolean("optional").notNull().default(false),
+    /** Salt, oil and the like: assumed to be at home. */
+    staple: boolean("staple").notNull().default(false),
   },
   (t) => [
     uniqueIndex("recipe_ingredient_position_idx").on(t.recipeId, t.position),

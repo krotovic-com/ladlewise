@@ -109,6 +109,18 @@ after 30 days, and unconfirmed photos after a day; the worker's hourly
 `cleanup-uploads` job does the deleting. Without an API key the screen
 points to the AI settings and the text entry.
 
+## Recipes
+
+`src/features/recipes`. The recipe model (Sonnet by default) suggests
+ideas from the inventory, soonest-to-expire first, with the person's
+filters and taste profile. Ideas are stored as unsaved recipes with their
+ingredients; a new round replaces the old unsaved ones. The steps
+(equipment, prep, cooking) are written by a second call the first time a
+recipe is opened. Titles, intros, notes and steps live in `translations`
+(`recipe.<id>.*`). Saving or rating keeps a recipe in the cookbook, and
+missing ingredients can be put on the shopping list. The home screen shows
+what to use soon and links to the ideas.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

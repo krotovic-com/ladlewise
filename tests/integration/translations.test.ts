@@ -64,8 +64,8 @@ describe("seedUiStrings", () => {
 describe("TranslationStore", () => {
   it("translates UI keys with params", async () => {
     const t = await new TranslationStore(db).translator("cs");
-    expect(t("ui.home.greeting", { name: "Lukáši" })).toBe(
-      "Dobrý den, Lukáši!",
+    expect(t("ui.home.greeting.day", { name: "Lukáši" })).toBe(
+      "Dobrý den, Lukáši",
     );
   });
 

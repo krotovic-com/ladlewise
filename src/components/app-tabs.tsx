@@ -19,7 +19,6 @@ export async function AppTabs() {
           href: "/recipes",
           icon: "book",
           label: t("ui.nav.recipes"),
-          disabled: true,
         },
         {
           href: "/shopping",
