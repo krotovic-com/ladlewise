@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // The standalone server does not read .env itself.
@@ -12,6 +13,7 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -33,7 +35,15 @@ export default defineConfig({
   webServer: {
     // Runs the production build, the same server the Docker image runs.
     command: "pnpm build && pnpm start",
-    env: { PORT: String(port), HOSTNAME: "127.0.0.1" },
+    env: {
+      PORT: String(port),
+      HOSTNAME: "127.0.0.1",
+      APP_URL: baseURL,
+      BETTER_AUTH_SECRET: "e2e-only-secret-0123456789abcdefghijkl",
+      // Absolute: the standalone server changes its working directory.
+      EMAIL_OUTBOX_DIR: path.resolve(".e2e-outbox"),
+      RESEND_API_KEY: "",
+    },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

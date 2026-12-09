@@ -1,0 +1,163 @@
+import { passkey } from "@better-auth/passkey";
+import { getAuthTables } from "better-auth/db";
+import { magicLink, organization } from "better-auth/plugins";
+import { getTableColumns, getTableName, type Table } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createAuth } from "@/lib/auth/config";
+import { seedOwner } from "@/lib/auth/seed-owner";
+import * as schema from "@/lib/db/schema";
+import type { Email } from "@/lib/email";
+import { seedUiStrings } from "@/lib/i18n/seed";
+import { TranslationStore } from "@/lib/i18n/store";
+import { connectTestDb } from "./test-db";
+
+const { db, pool } = connectTestDb();
+const sent: Email[] = [];
+const auth = createAuth({
+  db,
+  appUrl: "http://localhost:3000",
+  secret: "integration-test-secret-0123456789abcdef",
+  sendEmail: async (email) => {
+    sent.push(email);
+  },
+  translator: () => new TranslationStore(db).translator("cs"),
+});
+
+const OWNER = {
+  email: "lukas@example.com",
+  name: "Lukáš",
+  household: "Naše kuchyně",
+};
+
+afterAll(async () => {
+  await pool.end();
+});
+
+beforeEach(async () => {
+  sent.length = 0;
+  await db.delete(schema.invitation);
+  await db.delete(schema.member);
+  await db.delete(schema.organization);
+  await db.delete(schema.user);
+  await seedUiStrings(db);
+});
+
+async function requestLink(email: string) {
+  await auth.api.signInMagicLink({
+    body: { email, callbackURL: "/" },
+    headers: new Headers(),
+  });
+}
+
+/** Opens the emailed link and returns the session cookie it sets. */
+async function openLink(email: Email) {
+  const url = email.text.match(/https?:\/\/\S+/)?.[0];
+  expect(url).toBeDefined();
+  const response = await auth.handler(new Request(url!));
+  const cookie = response.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  return { response, cookie };
+}
+
+describe("auth schema", () => {
+  it("has every table and field Better Auth expects", () => {
+    const expected = getAuthTables({
+      plugins: [
+        passkey(),
+        magicLink({ sendMagicLink: async () => {} }),
+        organization(),
+      ],
+    });
+    for (const [model, table] of Object.entries(expected)) {
+      const drizzleTable = (schema as Record<string, unknown>)[model] as
+        Table | undefined;
+      expect(drizzleTable, `table ${model}`).toBeDefined();
+      expect(getTableName(drizzleTable!)).toBe(table.modelName);
+      const columns = Object.keys(getTableColumns(drizzleTable!));
+      for (const field of ["id", ...Object.keys(table.fields)]) {
+        expect(columns, `${model}.${field}`).toContain(field);
+      }
+    }
+  });
+});
+
+describe("seedOwner", () => {
+  it("creates the owner and household once", async () => {
+    const first = await seedOwner(db, OWNER);
+    const second = await seedOwner(db, {
+      ...OWNER,
+      email: "  Lukas@Example.com ",
+    });
+    expect(second).toEqual(first);
+
+    const members = await db.select().from(schema.member);
+    expect(members).toHaveLength(1);
+    expect(members[0]).toMatchObject({ userId: first.userId, role: "owner" });
+    const [household] = await db.select().from(schema.organization);
+    expect(household).toMatchObject({
+      name: "Naše kuchyně",
+      slug: "nase-kuchyne",
+    });
+  });
+});
+
+describe("magic link sign-in", () => {
+  it("emails existing users a Czech link that signs them in to their household", async () => {
+    const { userId, householdId } = await seedOwner(db, OWNER);
+
+    await requestLink(OWNER.email);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.subject).toBe("Přihlášení do Ladlewise");
+    expect(sent[0]!.to).toBe(OWNER.email);
+
+    const { response, cookie } = await openLink(sent[0]!);
+    expect(response.status).toBe(302);
+
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie }),
+    });
+    expect(session?.user.id).toBe(userId);
+    expect(session?.session.activeOrganizationId).toBe(householdId);
+  });
+
+  it("sends nothing to unknown emails", async () => {
+    await requestLink("stranger@example.com");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("does not create accounts without an invitation", async () => {
+    const ctx = await auth.$context;
+    await expect(
+      ctx.internalAdapter.createUser(
+        { email: "stranger@example.com", name: "Stranger" },
+        { method: "magic-link" },
+      ),
+    ).rejects.toThrow();
+    expect(await db.select().from(schema.user)).toHaveLength(0);
+  });
+
+  it("lets an invited person create an account through the link", async () => {
+    const { userId, householdId } = await seedOwner(db, OWNER);
+    await db.insert(schema.invitation).values({
+      id: "inv-1",
+      organizationId: householdId,
+      email: "partner@example.com",
+      role: "owner",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 86_400_000),
+      inviterId: userId,
+    });
+
+    await requestLink("partner@example.com");
+    expect(sent).toHaveLength(1);
+
+    const { cookie } = await openLink(sent[0]!);
+    const session = await auth.api.getSession({
+      headers: new Headers({ cookie }),
+    });
+    expect(session?.user.email).toBe("partner@example.com");
+  });
+});
