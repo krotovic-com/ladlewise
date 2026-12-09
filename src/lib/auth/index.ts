@@ -28,6 +28,7 @@ export function getAuth(): Auth {
           email,
         ),
       translator: () => translationStore().translator(env.DEFAULT_LANG),
+      rateLimit: env.AUTH_RATE_LIMIT === "off" ? false : undefined,
     });
   }
   return globalForAuth.ladlewiseAuth;

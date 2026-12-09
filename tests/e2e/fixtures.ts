@@ -15,6 +15,27 @@ export const E2E_COOK = {
   name: "Kuchař Zásob",
   household: "E2E zásoby",
 };
+/** Has a stocked inventory and an API key, for the recipe tests. */
+export const E2E_CHEF = {
+  email: "e2e-chef@example.com",
+  name: "Šéfkuchař",
+  household: "E2E recepty",
+};
+
+/** The chef's inventory; expiry is days from today. */
+export const E2E_CHEF_PANTRY = [
+  { name: "Kuřecí prsa", quantity: "cca 500 g", location: "fridge", days: 1 },
+  { name: "Baby špenát", quantity: "1 balení", location: "fridge", days: 2 },
+  {
+    name: "Smetana na vaření",
+    quantity: "200 ml",
+    location: "fridge",
+    days: 3,
+  },
+  { name: "Rýže arborio", quantity: "500 g", location: "pantry", days: null },
+  { name: "Cibule", quantity: "3 ks", location: "pantry", days: null },
+] as const;
+
 export const E2E_AUTH_SECRET = "e2e-only-secret-0123456789abcdefghijkl";
 
 type OutboxEmail = { to: string; subject: string; text: string };

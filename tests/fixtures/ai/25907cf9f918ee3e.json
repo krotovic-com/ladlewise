@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You write cooking steps for a Czech household kitchen app. The app shows them one large step per screen.\n\nRules:\n- Write every text in Czech, in the informal imperative (\"Nakrájej cibuli najemno.\").\n-",
+    "note": "Hand-written for the e2e recipe test; re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_recipe_steps",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"equipment\":[\"Široký hrnec\",\"Prkénko a nůž\",\"Struhadlo\"],\"prep\":[{\"text\":\"Nakrájej cibuli najemno.\"},{\"text\":\"Nakrájej kuřecí prsa na kostky 2 cm a osol je.\"},{\"text\":\"Nastrouhej 40 g parmazánu.\"}],\"cook\":[{\"text\":\"Na lžíci olivového oleje opeč kuře dozlatova, asi 5 minut. Vyndej ho stranou.\",\"timerMinutes\":null},{\"text\":\"Ve stejném hrnci zpěň cibuli, přidej rýži a 1 minutu ji opékej.\",\"timerMinutes\":null},{\"text\":\"Postupně přilévej horkou vodu po naběračkách a míchej, dokud rýže není al dente.\",\"timerMinutes\":18},{\"text\":\"Vmíchej smetanu, špenát, kuře a parmazán. Dosol a hned podávej.\",\"timerMinutes\":null}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1400,
+      "output_tokens": 700,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}

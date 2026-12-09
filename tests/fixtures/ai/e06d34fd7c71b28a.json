@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You are the cook in a Czech household kitchen app. You suggest dinner ideas from what the household has at home.\n\nRules:\n- Write every text in Czech. Titles are short and appetizing, like a menu (\"Kré",
+    "note": "Hand-written for the e2e recipe test; re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_recipe_ideas",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"ideas\":[{\"title\":\"Krémové kuřecí rizoto se špenátem\",\"intro\":\"Kuřecí prsa a špenát brzy projdou, rizoto je spotřebuje obojí.\",\"totalMinutes\":35,\"difficulty\":\"easy\",\"servings\":2,\"ingredients\":[{\"name\":\"Kuřecí prsa\",\"amount\":300,\"unit\":\"g\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Rýže arborio\",\"amount\":160,\"unit\":\"g\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Baby špenát\",\"amount\":null,\"unit\":null,\"note\":\"2 hrsti\",\"optional\":false,\"staple\":false},{\"name\":\"Smetana na vaření\",\"amount\":100,\"unit\":\"ml\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Cibule\",\"amount\":1,\"unit\":\"pcs\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Parmazán\",\"amount\":40,\"unit\":\"g\",\"note\":\"nastrouhaný\",\"optional\":false,\"staple\":false},{\"name\":\"Olivový olej\",\"amount\":1,\"unit\":\"tbsp\",\"note\":\"\",\"optional\":false,\"staple\":true},{\"name\":\"Sůl\",\"amount\":null,\"unit\":\"to_taste\",\"note\":\"\",\"optional\":false,\"staple\":true}]},{\"title\":\"Kuře se špenátem na smetaně\",\"intro\":\"Rychlá večeře z kuřete, špenátu a smetany.\",\"totalMinutes\":20,\"difficulty\":\"easy\",\"servings\":2,\"ingredients\":[{\"name\":\"Kuřecí prsa\",\"amount\":300,\"unit\":\"g\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Baby špenát\",\"amount\":null,\"unit\":null,\"note\":\"1 hrst\",\"optional\":false,\"staple\":false},{\"name\":\"Smetana na vaření\",\"amount\":100,\"unit\":\"ml\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Česnek\",\"amount\":2,\"unit\":\"pcs\",\"note\":\"stroužky\",\"optional\":true,\"staple\":false},{\"name\":\"Sůl\",\"amount\":null,\"unit\":\"to_taste\",\"note\":\"\",\"optional\":false,\"staple\":true}]}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1400,
+      "output_tokens": 900,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
