@@ -1,0 +1,115 @@
+import "server-only";
+
+import type { Translator } from "@/lib/i18n/store";
+import type { ExpiryStrings } from "./expiry";
+
+export function expiryStrings(t: Translator): ExpiryStrings {
+  return {
+    expired: t("ui.inventory.expiry.expired"),
+    today: t("ui.inventory.expiry.today"),
+    tomorrow: t("ui.inventory.expiry.tomorrow"),
+    daysFew: t("ui.inventory.expiry.days_few"),
+    daysOther: t("ui.inventory.expiry.days_other"),
+    inDaysFew: t("ui.inventory.expiry.in_days_few"),
+    inDaysOther: t("ui.inventory.expiry.in_days_other"),
+    until: t("ui.inventory.expiry.until"),
+    long: t("ui.inventory.expiry.long"),
+  };
+}
+
+export function locationStrings(t: Translator) {
+  return {
+    fridge: t("ui.inventory.location.fridge"),
+    freezer: t("ui.inventory.location.freezer"),
+    pantry: t("ui.inventory.location.pantry"),
+  };
+}
+
+export function itemSheetStrings(t: Translator) {
+  return {
+    addedOn: t("ui.inventory.item.added_on"),
+    usedSome: t("ui.inventory.item.used_some"),
+    usedUp: t("ui.inventory.item.used_up"),
+    thrownAway: t("ui.inventory.item.thrown_away"),
+    quantity: t("ui.inventory.item.quantity"),
+    quantityPlaceholder: t("ui.inventory.item.quantity_placeholder"),
+    location: t("ui.inventory.item.location"),
+    expiry: t("ui.inventory.item.expiry"),
+    expiryAi: t("ui.inventory.item.expiry_ai"),
+    expiryUser: t("ui.inventory.item.expiry_user"),
+    expiryNone: t("ui.inventory.item.expiry_none"),
+    expiryAdd: t("ui.inventory.item.expiry_add"),
+    leftPrompt: t("ui.inventory.item.left_prompt"),
+    save: t("ui.inventory.item.save"),
+    cancel: t("ui.inventory.item.cancel"),
+    rename: t("ui.inventory.item.rename"),
+    name: t("ui.inventory.item.name"),
+    less: t("ui.inventory.item.less"),
+    more: t("ui.inventory.item.more"),
+    failed: t("ui.inventory.item.failed"),
+  };
+}
+export type ItemSheetStrings = ReturnType<typeof itemSheetStrings>;
+export type LocationStrings = ReturnType<typeof locationStrings>;
+
+export function inventoryViewStrings(t: Translator) {
+  return {
+    title: t("ui.inventory.title"),
+    search: t("ui.inventory.search"),
+    searchPlaceholder: t("ui.inventory.search_placeholder"),
+    filterAll: t("ui.inventory.filter.all"),
+    filterFridge: t("ui.inventory.filter.fridge"),
+    filterFreezer: t("ui.inventory.filter.freezer"),
+    filterPantry: t("ui.inventory.filter.pantry"),
+    useSoon: t("ui.inventory.section.use_soon"),
+    empty: t("ui.inventory.empty"),
+    noMatch: t("ui.inventory.no_match"),
+    add: t("ui.inventory.add"),
+    expiry: expiryStrings(t),
+    locations: locationStrings(t),
+    sheet: itemSheetStrings(t),
+  };
+}
+export type InventoryViewStrings = ReturnType<typeof inventoryViewStrings>;
+
+export function addStrings(t: Translator) {
+  return {
+    title: t("ui.inventory.add.title"),
+    back: t("ui.common.back"),
+    textLabel: t("ui.inventory.add.text_label"),
+    textPlaceholder: t("ui.inventory.add.text_placeholder"),
+    textHelp: t("ui.inventory.add.text_help"),
+    process: t("ui.inventory.add.process"),
+    failed: t("ui.inventory.add.failed"),
+    reviewTitle: t("ui.inventory.review.title"),
+    foundOne: t("ui.inventory.review.found.one"),
+    foundFew: t("ui.inventory.review.found.few"),
+    foundOther: t("ui.inventory.review.found.other"),
+    hints: {
+      ai: t("ui.inventory.review.hint_ai"),
+      no_key: t("ui.inventory.review.hint_no_key"),
+      budget_exceeded: t("ui.inventory.review.hint_budget_exceeded"),
+      failed: t("ui.inventory.review.hint_failed"),
+    },
+    review: {
+      uncertain: t("ui.inventory.review.uncertain"),
+      verify: t("ui.inventory.review.verify"),
+      include: t("ui.inventory.review.include"),
+      manual: t("ui.inventory.review.manual"),
+      newItem: t("ui.inventory.review.new_item"),
+      done: t("ui.inventory.review.done"),
+      remove: t("ui.inventory.review.remove"),
+      empty: t("ui.inventory.review.empty"),
+      saveOne: t("ui.inventory.review.save.one"),
+      saveFew: t("ui.inventory.review.save.few"),
+      saveOther: t("ui.inventory.review.save.other"),
+      saveFailed: t("ui.inventory.review.save_failed"),
+      name: t("ui.inventory.item.name"),
+      quantity: t("ui.inventory.item.quantity"),
+      quantityPlaceholder: t("ui.inventory.item.quantity_placeholder"),
+      location: t("ui.inventory.item.location"),
+      expiry: t("ui.inventory.item.expiry"),
+      expiryAdd: t("ui.inventory.item.expiry_add"),
+    },
+  };
+}

@@ -14,7 +14,6 @@ export async function AppTabs() {
           href: "/inventory",
           icon: "box",
           label: t("ui.nav.inventory"),
-          disabled: true,
         },
         {
           href: "/recipes",

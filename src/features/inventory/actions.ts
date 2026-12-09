@@ -1,0 +1,106 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getAiDeps } from "@/lib/ai";
+import { requireUser } from "@/lib/auth";
+import { HOME_TIME_ZONE, isIsoDate, todayIn } from "@/lib/dates";
+import { getDb } from "@/lib/db";
+import { currentLang } from "@/lib/i18n/server";
+import {
+  addItems,
+  CATEGORIES,
+  finishItem,
+  LOCATIONS,
+  updateItem,
+  recordUsedSome,
+} from "./server/items";
+import { draftItemsFromText, MAX_TEXT_LENGTH } from "./server/parse";
+
+async function scope() {
+  const user = await requireUser();
+  if (!user.householdId) throw new Error("The user has no household.");
+  return {
+    householdId: user.householdId,
+    userId: user.id,
+    lang: currentLang(),
+  };
+}
+
+function changed() {
+  revalidatePath("/inventory");
+  revalidatePath("/");
+}
+
+const isoDate = z.string().refine(isIsoDate);
+const quantity = z.string().max(100);
+const name = z.string().trim().min(1).max(120);
+
+export async function draftFromTextAction(text: string) {
+  const s = await scope();
+  return draftItemsFromText(
+    getAiDeps(),
+    s,
+    z
+      .string()
+      .max(MAX_TEXT_LENGTH * 2)
+      .parse(text),
+    todayIn(HOME_TIME_ZONE),
+  );
+}
+
+const newItemSchema = z.object({
+  name,
+  quantity,
+  location: z.enum(LOCATIONS),
+  expiresOn: isoDate.nullable(),
+  expirySource: z.enum(["ai", "user"]).nullable(),
+  category: z.enum(CATEGORIES).optional(),
+  shelfLifeDays: z.number().int().min(0).max(3650).nullable().optional(),
+});
+
+export async function addItemsAction(items: unknown) {
+  const s = await scope();
+  const parsed = z.array(newItemSchema).min(1).max(100).parse(items);
+  await addItems(getDb(), s, parsed);
+  changed();
+}
+
+export async function usedSomeAction(id: string, quantityLeft: string) {
+  const s = await scope();
+  await recordUsedSome(
+    getDb(),
+    s,
+    z.uuid().parse(id),
+    quantity.parse(quantityLeft),
+  );
+  changed();
+}
+
+export async function finishItemAction(
+  id: string,
+  how: "used_up" | "thrown_away",
+) {
+  const s = await scope();
+  await finishItem(
+    getDb(),
+    s,
+    z.uuid().parse(id),
+    z.enum(["used_up", "thrown_away"]).parse(how),
+  );
+  changed();
+}
+
+export async function updateItemAction(id: string, changes: unknown) {
+  const s = await scope();
+  const parsed = z
+    .object({
+      name: name.optional(),
+      quantity: quantity.optional(),
+      location: z.enum(LOCATIONS).optional(),
+      expiresOn: isoDate.nullable().optional(),
+    })
+    .parse(changes);
+  await updateItem(getDb(), s, z.uuid().parse(id), parsed);
+  changed();
+}

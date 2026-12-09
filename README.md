@@ -92,6 +92,15 @@ Claude is called only from server code in `src/lib/ai`:
   and never calls the API; tests and e2e use it. `AI_MODE=record` calls
   Claude and saves each response there.
 
+## Inventory
+
+`src/features/inventory/server` holds the data layer (add, list, used
+some, used up, thrown away, edit). Every change writes an
+`inventory_event`. Item names come from the shared ingredient catalog.
+New items are typed as a note and checked on a review screen: Claude's
+text model turns the note into items with a shelf-life estimate, or,
+without a key or budget, the note is split by commas and lines.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the
