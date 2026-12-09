@@ -109,6 +109,17 @@ after 30 days, and unconfirmed photos after a day; the worker's hourly
 `cleanup-uploads` job does the deleting. Without an API key the screen
 points to the AI settings and the text entry.
 
+Photo reconcile (`/inventory/check`, linked from the photo screen) keeps
+the list honest: the person picks the fridge, freezer or pantry and takes
+one or more photos, and Claude's vision model compares them with the
+numbered list for that place in one call
+(`src/features/inventory/server/reconcile.ts`). Each item comes back as
+seen, not seen or unsure; only "not seen" proposes removing it, and the
+prompt tells Claude to answer "unsure" when in doubt. The review screen
+shows what is gone, what changed and what is new, each with a checkbox;
+saving records used up, used some and new items as usual and deletes the
+photos.
+
 ## Recipes
 
 `src/features/recipes`. The recipe model (Sonnet by default) suggests

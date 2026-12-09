@@ -17,6 +17,7 @@ import {
 } from "./server/items";
 import { draftItemsFromText, MAX_TEXT_LENGTH } from "./server/parse";
 import { draftItemsFromPhotos } from "./server/photos";
+import { reconcilePhotos } from "./server/reconcile";
 import { suggestStaples } from "@/features/shopping/server/staples";
 import { getStorage } from "@/lib/storage/server";
 import { discardUploads, settleUploads } from "@/lib/storage/uploads";
@@ -161,5 +162,43 @@ export async function updateItemAction(id: string, changes: unknown) {
     })
     .parse(changes);
   await updateItem(getDb(), s, z.uuid().parse(id), parsed);
+  changed();
+}
+
+/** Compares photos of one place with the inventory; saves nothing yet. */
+export async function reconcileAction(ids: string[], location: string) {
+  const s = await scope();
+  return reconcilePhotos(
+    getAiDeps(),
+    getStorage(),
+    s,
+    uploadIds.min(1).parse(ids),
+    z.enum(LOCATIONS).parse(location),
+    todayIn(HOME_TIME_ZONE),
+  );
+}
+
+const reconcileChangesSchema = z.object({
+  usedUp: z.array(z.uuid()).max(200),
+  quantities: z.array(z.object({ id: z.uuid(), quantity })).max(200),
+  added: z.array(newItemSchema).max(100),
+});
+
+/** Saves the changes the person kept after a photo check. */
+export async function applyReconcileAction(changes: unknown, ids: string[]) {
+  const s = await scope();
+  const db = getDb();
+  const { usedUp, quantities, added } = reconcileChangesSchema.parse(changes);
+  for (const id of usedUp) {
+    await finishItem(db, s, id, "used_up").catch(() => {
+      // Already gone (e.g. changed on another phone meanwhile).
+    });
+  }
+  for (const { id, quantity: left } of quantities) {
+    await recordUsedSome(db, s, id, left).catch(() => {});
+  }
+  if (added.length > 0) await addItems(db, s, added);
+  await settleUploads(db, getStorage(), s.householdId, uploadIds.parse(ids));
+  await restock(s.householdId);
   changed();
 }

@@ -370,6 +370,27 @@ export const cs = {
     "Měsíční limit pro AI je vyčerpaný. Položky můžete napsat ručně.",
   "ui.inventory.photo.no_camera":
     "Fotoaparát se nepodařilo spustit. Vyberte fotku z galerie.",
+  "ui.inventory.check.link": "Zkontrolovat zásoby fotkou",
+  "ui.inventory.check.title": "Kontrola zásob",
+  "ui.inventory.check.place_label": "Co kontrolujete",
+  "ui.inventory.check.aim":
+    "Vyfoťte celou lednici nebo polici, klidně víc fotek. Porovnám je se zásobami.",
+  "ui.inventory.check.taken.one": "{count} fotka · pokračujte na Hotovo",
+  "ui.inventory.check.taken.few": "{count} fotky · pokračujte na Hotovo",
+  "ui.inventory.check.taken.other": "{count} fotek · pokračujte na Hotovo",
+  "ui.inventory.check.uploading": "Nahrávám fotku…",
+  "ui.inventory.check.working": "Porovnávám se zásobami…",
+  "ui.inventory.check.review_title": "Co se změnilo",
+  "ui.inventory.check.review_hint":
+    "Návrh podle fotek. Odškrtněte, co nesedí, a uložte zbytek.",
+  "ui.inventory.check.gone": "Už tu není",
+  "ui.inventory.check.gone_detail": "označit jako spotřebované",
+  "ui.inventory.check.changed": "Ubylo nebo přibylo",
+  "ui.inventory.check.added": "Nové na fotce",
+  "ui.inventory.check.nothing": "Všechno sedí, zásoby odpovídají fotkám.",
+  "ui.inventory.check.save": "Uložit změny ({count})",
+  "ui.inventory.check.back_to_inventory": "Zpět na zásoby",
+  "ui.inventory.check.toggle": "Použít změnu: {name}",
   "ui.inventory.photo.no_key_title": "Fotky potřebují AI",
   "ui.inventory.photo.no_key":
     "Pro rozpoznání zásob z fotek si v Nastavení přidejte API klíč Claude. Zatím můžete zásoby napsat ručně.",

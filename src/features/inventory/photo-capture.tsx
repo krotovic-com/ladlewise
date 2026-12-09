@@ -186,12 +186,20 @@ export function PhotoCapture({
       doneCount={count}
       onDone={() => setReviewing(true)}
       footer={
-        <Link
-          href="/inventory/add"
-          className="text-small self-center font-semibold text-white/80 underline"
-        >
-          {strings.typeInstead}
-        </Link>
+        <div className="flex justify-center gap-5">
+          <Link
+            href="/inventory/add"
+            className="text-small font-semibold text-white/80 underline"
+          >
+            {strings.typeInstead}
+          </Link>
+          <Link
+            href="/inventory/check"
+            className="text-small font-semibold text-white/80 underline"
+          >
+            {strings.checkLink}
+          </Link>
+        </div>
       }
     />
   );

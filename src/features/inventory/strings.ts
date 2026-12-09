@@ -128,6 +128,7 @@ export function photoStrings(t: Translator) {
     shutter: t("ui.inventory.photo.shutter"),
     done: t("ui.inventory.photo.done"),
     typeInstead: t("ui.inventory.photo.type_instead"),
+    checkLink: t("ui.inventory.check.link"),
     aim: {
       fridge: t("ui.inventory.photo.aim.fridge"),
       receipt: t("ui.inventory.photo.aim.receipt"),
@@ -151,3 +152,37 @@ export function photoStrings(t: Translator) {
   };
 }
 export type PhotoStrings = ReturnType<typeof photoStrings>;
+
+export function checkStrings(t: Translator) {
+  const photo = photoStrings(t);
+  return {
+    title: t("ui.inventory.check.title"),
+    close: photo.close,
+    placeLabel: t("ui.inventory.check.place_label"),
+    gallery: photo.gallery,
+    shutter: photo.shutter,
+    done: photo.done,
+    aim: t("ui.inventory.check.aim"),
+    takenOne: t("ui.inventory.check.taken.one"),
+    takenFew: t("ui.inventory.check.taken.few"),
+    takenOther: t("ui.inventory.check.taken.other"),
+    uploading: t("ui.inventory.check.uploading"),
+    working: t("ui.inventory.check.working"),
+    failed: photo.failed,
+    tooLarge: photo.tooLarge,
+    budgetExceeded: photo.budgetExceeded,
+    noCamera: photo.noCamera,
+    back: photo.back,
+    reviewTitle: t("ui.inventory.check.review_title"),
+    reviewHint: t("ui.inventory.check.review_hint"),
+    gone: t("ui.inventory.check.gone"),
+    goneDetail: t("ui.inventory.check.gone_detail"),
+    changed: t("ui.inventory.check.changed"),
+    added: t("ui.inventory.check.added"),
+    nothing: t("ui.inventory.check.nothing"),
+    save: t("ui.inventory.check.save"),
+    backToInventory: t("ui.inventory.check.back_to_inventory"),
+    toggle: t("ui.inventory.check.toggle"),
+  };
+}
+export type CheckStrings = ReturnType<typeof checkStrings>;
