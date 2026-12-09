@@ -26,6 +26,7 @@ async function Household() {
   return (
     <>
       <PageHeader
+        phoneBackOnly
         title={t("ui.settings.household.title")}
         backHref="/settings"
         backLabel={t("ui.common.back")}

@@ -15,6 +15,7 @@ async function Equipment() {
   return (
     <>
       <PageHeader
+        phoneBackOnly
         title={t("ui.settings.equipment.title")}
         backHref="/settings"
         backLabel={t("ui.common.back")}

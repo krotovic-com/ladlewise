@@ -144,3 +144,28 @@ test("takes photos with the camera on tablets, uploads on desktops", async ({
   }
   await shot(page, "photo");
 });
+
+test("shows settings with a section menu", async ({ page }) => {
+  await signInWithEmailLink(page, viewer());
+  await page.goto("/settings");
+  const menu = page.getByRole("navigation", { name: "Sekce nastavení" });
+  await expect(
+    menu.getByRole("link", { name: "Profil", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await shot(page, "settings");
+  for (const [name, url, file] of [
+    ["AI a modely", /\/settings\/ai$/, "settings-ai"],
+    ["Chuťový profil", /\/settings\/taste$/, "settings-taste"],
+    ["Kuchyňské vybavení", /\/settings\/equipment$/, "settings-equipment"],
+    ["Domácnost a pozvánky", /\/settings\/household$/, "settings-household"],
+  ] as const) {
+    await menu.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(url);
+    await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await shot(page, file);
+  }
+});
