@@ -414,6 +414,8 @@ export const chatMessage = pgTable(
     uploadId: uuid("upload_id").references(() => upload.id, {
       onDelete: "set null",
     }),
+    /** A photo came with the message (photos are deleted once answered). */
+    hasPhoto: boolean("has_photo").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index("chat_message_session_idx").on(t.cookSessionId, t.createdAt)],

@@ -7,6 +7,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipButton } from "@/components/ui/chip";
 import { MaskIcon } from "@/components/ui/mask-icon";
+import { startCookingAction } from "@/features/cook/actions";
 import { pluralCategory } from "@/lib/i18n/format";
 import {
   addToShoppingListAction,
@@ -223,6 +224,15 @@ export function RecipeDetail({
 
         <Steps recipe={recipe} strings={strings} lang={lang} />
       </div>
+
+      <form
+        action={startCookingAction.bind(null, recipe.id)}
+        className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]"
+      >
+        <Button type="submit" disabled={recipe.steps.length === 0}>
+          {strings.startCooking}
+        </Button>
+      </form>
 
       <TweakSheet
         recipeId={recipe.id}

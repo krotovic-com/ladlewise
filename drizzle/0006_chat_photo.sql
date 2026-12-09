@@ -1,0 +1,1 @@
+ALTER TABLE "chat_message" ADD COLUMN "has_photo" boolean DEFAULT false NOT NULL;

@@ -123,6 +123,7 @@ export function detailStrings(t: Translator) {
     equipment: t("ui.recipes.detail.equipment"),
     prep: t("ui.recipes.detail.prep"),
     cook: t("ui.recipes.detail.cook"),
+    startCooking: t("ui.recipes.detail.start_cooking"),
     timer: t("ui.recipes.detail.timer"),
     writingSteps: t("ui.recipes.detail.writing_steps"),
     stepsFailed: t("ui.recipes.detail.steps_failed"),

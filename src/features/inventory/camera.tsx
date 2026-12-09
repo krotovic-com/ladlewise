@@ -5,7 +5,7 @@ import { MaskIcon } from "@/components/ui/mask-icon";
 import { captureFrame, prepareFile } from "./photo-image";
 
 export type CameraState = "starting" | "on" | "off";
-export type UploadKind = "fridge" | "shelf" | "receipt";
+export type UploadKind = "fridge" | "shelf" | "receipt" | "cook_chat";
 
 const glass = "bg-white/18 text-white";
 

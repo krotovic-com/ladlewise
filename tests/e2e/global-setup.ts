@@ -30,7 +30,11 @@ import {
   E2E_PAGES_PORT,
   E2E_SHOPPER,
   E2E_SHOPPING_LIST,
+  E2E_COOK_RECIPE,
+  E2E_HOMECOOK,
+  E2E_HOMECOOK_PANTRY,
 } from "./fixtures";
+import { addImportedRecipe, setSaved } from "@/features/recipes/server/recipes";
 
 /** Serves tests/fixtures/pages/<name>.html at /recept/<name>. */
 export async function servePages(): Promise<Server> {
@@ -91,6 +95,7 @@ export default async function globalSetup() {
 
   await seedChef(db);
   await seedShopper(db);
+  await seedHomecook(db);
   await pool.end();
 
   const pages = await servePages();
@@ -161,4 +166,47 @@ export async function seedShopper(db: ReturnType<typeof createDb>["db"]) {
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   return shopper;
+}
+
+/** The home cook has one recipe with steps and the inventory for it. */
+export async function seedHomecook(db: ReturnType<typeof createDb>["db"]) {
+  const homecook = await seedOwner(db, E2E_HOMECOOK);
+  const hh = homecook.householdId;
+  const scope = { householdId: hh, userId: homecook.userId, lang: "cs" };
+  await db.delete(session).where(eq(session.userId, homecook.userId));
+  await db.delete(shoppingItem).where(eq(shoppingItem.householdId, hh));
+  for (const { id } of await db
+    .select({ id: recipe.id })
+    .from(recipe)
+    .where(eq(recipe.householdId, hh))) {
+    await deleteRecipe(db, id);
+  }
+  await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, hh));
+  const { steps, ...data } = E2E_COOK_RECIPE;
+  const recipeId = await addImportedRecipe(
+    db,
+    scope,
+    {
+      ...data,
+      ingredients: data.ingredients.map((i) => ({ ...i })),
+    },
+    steps.map((s) => ({ ...s })),
+    "https://example.com/rizoto",
+  );
+  await setSaved(db, hh, recipeId, true);
+  await addItems(
+    db,
+    scope,
+    E2E_HOMECOOK_PANTRY.map((item) => ({
+      ...item,
+      expiresOn: null,
+      expirySource: null,
+    })),
+  );
+  await saveApiKey(db, hh, "sk-ant-e2e-homecook-key-0000-cook", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
+  return { ...homecook, recipeId };
 }

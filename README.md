@@ -143,6 +143,24 @@ matched items are ticked off and added to the inventory together with new
 finds. Receipt photos are kept for 30 days. Ticked items stay visible,
 crossed out, for 12 hours.
 
+## Cook mode
+
+`src/features/cook`, route `/cook/[sessionId]`. "Začít vařit" on a recipe
+starts a cook session (or resumes one from the last 12 hours). The flow is
+the spec's: put everything on the table, mise en place, then one large
+step per screen. The screen is kept awake with the Wake Lock API, and each
+step's timer keeps running while you move between steps; running timers on
+other steps show as pills in the top bar.
+
+"Zeptat se AI" opens a chat that knows the recipe, the current step and
+what is in stock, and takes a photo too. Replies are not streamed (one
+structured call, `cook_chat` model); chat photos are deleted once answered.
+
+At the end you rate the recipe and confirm what to take off the inventory.
+Leftovers are worked out in code from the recipe amount and the item's
+quantity when both are in grams, millilitres or pieces; otherwise the item
+is marked used up. Spoon and pinch amounts are left alone unless ticked.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the
