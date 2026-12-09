@@ -187,6 +187,24 @@ When a household has equipment, it is added to the recipe, steps and cook
 chat prompts so instructions name the right oven mode, temperature or hob
 level; without equipment the prompts are unchanged.
 
+## Installable app and offline
+
+`src/app/manifest.ts`, icons in `public/pwa`, service worker
+`public/sw.js` (plain JS, registered by `src/features/pwa` in production
+builds only). On a phone, "Add to Home Screen" installs Ladlewise as a
+standalone app.
+
+Offline is read-only, as in the spec: the inventory, the shopping list,
+the cookbook and recipes you opened are kept. Page loads are network-first;
+those pages are saved on every full load, and the app asks the worker to
+refresh them in the background after soft navigations (at most every 5
+minutes, or right away once a recipe's steps are written). Offline, a failed
+client navigation falls back to a full page load, which the worker answers
+from the saved copy; unsaved pages get `/offline`. A banner says you are
+offline; changes and AI need the network. Signing out deletes the saved
+pages. Bump `VERSION` in `sw.js` to drop all saved pages after a change to
+what is cached.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

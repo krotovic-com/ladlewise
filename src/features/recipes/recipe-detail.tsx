@@ -1,5 +1,6 @@
 "use client";
 
+import { savePagesForOffline } from "@/features/pwa/service-worker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -309,6 +310,8 @@ function Steps({
         if (result.ok) {
           setState("idle");
           router.refresh();
+          // Replace the offline copy saved before the steps existed.
+          savePagesForOffline([`/recipes/${recipe.id}`], { force: true });
         } else setState("failed");
       })
       .catch(() => setState("failed"));
