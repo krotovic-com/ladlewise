@@ -154,20 +154,30 @@ export async function seedChef(db: ReturnType<typeof createDb>["db"]) {
   return { ...chef, today };
 }
 
-/** A viewer gets the chef's inventory and a fixed shopping list. */
+/**
+ * A viewer gets the chef's inventory, the cook-mode recipe (saved, with
+ * steps) and the shopper's list.
+ */
 export async function seedViewer(
   db: ReturnType<typeof createDb>["db"],
   who: { email: string; name: string; household: string },
 ) {
   const viewer = await seedOwner(db, who);
   const hh = viewer.householdId;
+  const scope = { householdId: hh, userId: viewer.userId, lang: "cs" };
   await db.delete(session).where(eq(session.userId, viewer.userId));
   await db.delete(shoppingItem).where(eq(shoppingItem.householdId, hh));
+  for (const { id } of await db
+    .select({ id: recipe.id })
+    .from(recipe)
+    .where(eq(recipe.householdId, hh))) {
+    await deleteRecipe(db, id);
+  }
   await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
   const today = todayIn(HOME_TIME_ZONE);
   await addItems(
     db,
-    { householdId: hh, userId: viewer.userId, lang: "cs" },
+    scope,
     E2E_CHEF_PANTRY.map((item) => ({
       name: item.name,
       quantity: item.quantity,
@@ -176,7 +186,25 @@ export async function seedViewer(
       expirySource: item.days == null ? null : ("user" as const),
     })),
   );
-  return viewer;
+  const { steps, ...data } = E2E_COOK_RECIPE;
+  const recipeId = await addImportedRecipe(
+    db,
+    scope,
+    { ...data, ingredients: data.ingredients.map((i) => ({ ...i })) },
+    steps.map((s) => ({ ...s })),
+    "https://example.com/rizoto",
+  );
+  await setSaved(db, hh, recipeId, true);
+  for (const item of E2E_SHOPPING_LIST) {
+    await db.insert(shoppingItem).values({
+      householdId: hh,
+      ingredientId: await ingredientIdFor(db, item.name, "cs"),
+      source: item.source,
+      reason: item.source === "staple" ? "running_low" : null,
+      createdBy: viewer.userId,
+    });
+  }
+  return { ...viewer, recipeId };
 }
 
 /** The shopper starts with a fixed list, an empty inventory and a key. */

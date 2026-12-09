@@ -129,7 +129,7 @@ export function TasteForm({
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-2 pb-4">
+      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-2 pb-4 md:px-7 xl:px-10">
         <p className="text-small text-ink-muted">{strings.intro}</p>
 
         <SectionTitle>{strings.rulesTitle}</SectionTitle>
@@ -278,7 +278,7 @@ export function TasteForm({
         </div>
       </div>
 
-      <footer className="border-line sticky bottom-0 flex flex-col gap-2 border-t bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+      <footer className="border-line sticky bottom-0 flex flex-col gap-2 border-t bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] md:px-7 xl:px-10">
         {failed && (
           <p role="alert" className="text-small text-tomato">
             {strings.failed}
@@ -294,7 +294,7 @@ export function TasteForm({
         onClose={() => setRulesOpen(false)}
         label={strings.rulesSheet}
       >
-        <div className="flex flex-col gap-4 px-5 pt-2 pb-6">
+        <div className="flex flex-col gap-4 px-5 pt-2 pb-6 md:px-7 xl:px-10">
           <h2 className="font-display text-h2">{strings.rulesSheet}</h2>
           <section className="flex flex-col gap-2">
             <h3 className="text-caption text-ink-muted font-medium uppercase">

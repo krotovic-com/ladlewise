@@ -30,7 +30,7 @@ async function Usage() {
         backHref="/settings/ai"
         backLabel={t("ui.common.back")}
       />
-      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4">
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4 md:px-7 xl:px-10">
         <h2 className="font-display text-h2 font-semibold">
           {formatMonthName(new Date(), lang, SPEND_TIME_ZONE)}
         </h2>

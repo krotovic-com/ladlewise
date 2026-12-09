@@ -61,7 +61,42 @@ export function RecipeDetail({
 
   return (
     <>
-      <div className="relative">
+      {/* Tablets and desktops: a top bar instead of the photo overlay. */}
+      <header className="hidden items-center gap-3 px-7 pt-7 md:flex xl:px-10 xl:pt-8">
+        <Link
+          href={backHref}
+          aria-label={strings.back}
+          className="bg-cream flex shrink-0 rounded-full p-2.5"
+        >
+          <MaskIcon name="back" size={20} />
+        </Link>
+        <h1 className="font-display text-h1 xl:text-display min-w-0 flex-1 font-bold">
+          {recipe.title}
+        </h1>
+        <button
+          type="button"
+          aria-label={strings.rate}
+          onClick={() => setRating(true)}
+          className="bg-cream flex shrink-0 rounded-full p-2.5"
+        >
+          <MaskIcon
+            name={recipe.rating ? "star-filled" : "star"}
+            size={20}
+            className={recipe.rating ? "text-mustard" : ""}
+          />
+        </button>
+        <form action={startCookingAction.bind(null, recipe.id)}>
+          <Button
+            type="submit"
+            className="w-auto"
+            disabled={recipe.steps.length === 0}
+          >
+            {strings.startCooking}
+          </Button>
+        </form>
+      </header>
+
+      <div className="relative md:hidden">
         <div
           aria-hidden
           className="from-turmeric to-mustard flex h-[230px] items-center justify-center bg-gradient-to-r"
@@ -87,65 +122,77 @@ export function RecipeDetail({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3.5 px-5 pt-5 pb-10">
-        <h1 className="font-display text-h1 font-bold">{recipe.title}</h1>
-        {recipe.intro && <p className="text-body">{recipe.intro}</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          {recipe.totalMinutes && (
-            <Chip>
-              {formatDuration(recipe.totalMinutes, lang, strings.meta)}
-            </Chip>
-          )}
-          {recipe.difficulty && (
-            <Chip>{strings.meta.difficulty[recipe.difficulty]}</Chip>
-          )}
-          <span className="border-line flex items-center gap-2 rounded-full border px-1.5 py-1">
-            <button
-              type="button"
-              aria-label={strings.fewer}
-              disabled={servings <= 1}
-              onClick={() => setServings((n) => n - 1)}
-              className="flex p-0.5 disabled:opacity-40"
-            >
-              <MaskIcon name="minus" size={16} />
-            </button>
-            <span className="text-small font-semibold" aria-live="polite">
-              {formatServings(servings, lang, strings.meta)}
+      <div className="flex flex-col gap-3.5 px-5 pt-5 pb-10 md:grid md:grid-cols-2 md:items-start md:gap-x-6 md:gap-y-5 md:px-7 md:pb-7 xl:grid-cols-[400px_minmax(0,1fr)_minmax(0,300px)] xl:gap-x-7 xl:px-10 xl:pb-8">
+        <div className="flex flex-col gap-3.5 md:row-span-2">
+          <div
+            aria-hidden
+            className="from-turmeric to-mustard hidden h-[240px] items-center justify-center rounded-[20px] bg-gradient-to-r md:flex"
+          >
+            <MaskIcon name="utensils" size={77} />
+          </div>
+          <h1 className="font-display text-h1 font-bold md:hidden">
+            {recipe.title}
+          </h1>
+          {recipe.intro && <p className="text-body">{recipe.intro}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {recipe.totalMinutes && (
+              <Chip>
+                {formatDuration(recipe.totalMinutes, lang, strings.meta)}
+              </Chip>
+            )}
+            {recipe.difficulty && (
+              <Chip>{strings.meta.difficulty[recipe.difficulty]}</Chip>
+            )}
+            <span className="border-line flex items-center gap-2 rounded-full border px-1.5 py-1">
+              <button
+                type="button"
+                aria-label={strings.fewer}
+                disabled={servings <= 1}
+                onClick={() => setServings((n) => n - 1)}
+                className="flex p-0.5 disabled:opacity-40"
+              >
+                <MaskIcon name="minus" size={16} />
+              </button>
+              <span className="text-small font-semibold" aria-live="polite">
+                {formatServings(servings, lang, strings.meta)}
+              </span>
+              <button
+                type="button"
+                aria-label={strings.more}
+                disabled={servings >= 20}
+                onClick={() => setServings((n) => n + 1)}
+                className="flex p-0.5 disabled:opacity-40"
+              >
+                <MaskIcon name="plus" size={16} />
+              </button>
             </span>
-            <button
-              type="button"
-              aria-label={strings.more}
-              disabled={servings >= 20}
-              onClick={() => setServings((n) => n + 1)}
-              className="flex p-0.5 disabled:opacity-40"
-            >
-              <MaskIcon name="plus" size={16} />
-            </button>
-          </span>
-        </div>
+          </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="secondary"
-            aria-pressed={recipe.saved}
-            disabled={pending}
-            onClick={() => run(() => setSavedAction(recipe.id, !recipe.saved))}
-          >
-            {recipe.saved ? strings.saved : strings.save}
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={pending || recipe.steps.length === 0}
-            onClick={() => setTweaking(true)}
-          >
-            {strings.tweak.open}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              aria-pressed={recipe.saved}
+              disabled={pending}
+              onClick={() =>
+                run(() => setSavedAction(recipe.id, !recipe.saved))
+              }
+            >
+              {recipe.saved ? strings.saved : strings.save}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={pending || recipe.steps.length === 0}
+              onClick={() => setTweaking(true)}
+            >
+              {strings.tweak.open}
+            </Button>
+          </div>
+          {failed && (
+            <p role="alert" className="text-small text-tomato">
+              {strings.failed}
+            </p>
+          )}
         </div>
-        {failed && (
-          <p role="alert" className="text-small text-tomato">
-            {strings.failed}
-          </p>
-        )}
 
         <section aria-labelledby="ingredients" className="flex flex-col">
           <div className="flex items-center gap-3 pb-1">
@@ -228,7 +275,7 @@ export function RecipeDetail({
 
       <form
         action={startCookingAction.bind(null, recipe.id)}
-        className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]"
+        className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))] md:hidden md:px-7 xl:px-10"
       >
         <Button type="submit" disabled={recipe.steps.length === 0}>
           {strings.startCooking}
@@ -331,7 +378,10 @@ function Steps({
   const cook = recipe.steps.filter((s) => s.phase === "cook");
 
   return (
-    <section aria-labelledby="steps" className="flex flex-col gap-3 pt-2">
+    <section
+      aria-labelledby="steps"
+      className="flex flex-col gap-3 pt-2 md:col-start-2 md:pt-0 xl:col-start-3 xl:row-start-1"
+    >
       <h2 id="steps" className="font-display text-h2 font-semibold">
         {strings.steps}
       </h2>

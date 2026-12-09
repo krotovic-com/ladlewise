@@ -47,41 +47,43 @@ export function CookbookView({
   });
 
   return (
-    <div className="flex flex-col gap-3.5 px-5 pt-3.5 pb-6">
-      <label className="border-line flex items-center gap-2.5 rounded-md border px-3.5 py-3">
-        <MaskIcon name="search" size={18} className="text-ink-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={strings.search}
-          aria-label={strings.search}
-          className="text-body placeholder:text-ink-muted flex-1 bg-transparent outline-none"
-        />
-      </label>
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["all", strings.all],
-            ["favourites", strings.favourites],
-            ["quick", strings.quick],
-            ["web", strings.web],
-          ] as const
-        ).map(([value, label]) => (
-          <ChipButton
-            key={value}
-            variant={filter === value ? "selected" : "default"}
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-          </ChipButton>
-        ))}
+    <div className="flex flex-col gap-3.5 px-5 pt-3.5 pb-6 md:px-7 xl:px-10">
+      <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:gap-4">
+        <label className="border-line flex items-center gap-2.5 rounded-md border px-3.5 py-3 md:w-[320px] xl:w-[360px]">
+          <MaskIcon name="search" size={18} className="text-ink-muted" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={strings.search}
+            aria-label={strings.search}
+            className="text-body placeholder:text-ink-muted flex-1 bg-transparent outline-none"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["all", strings.all],
+              ["favourites", strings.favourites],
+              ["quick", strings.quick],
+              ["web", strings.web],
+            ] as const
+          ).map(([value, label]) => (
+            <ChipButton
+              key={value}
+              variant={filter === value ? "selected" : "default"}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+            </ChipButton>
+          ))}
+        </div>
       </div>
 
       <Link
         href="/recipes/import"
-        className="bg-basil-soft text-basil flex items-center gap-3 rounded-2xl p-3"
+        className="bg-basil-soft text-basil flex items-center gap-3 rounded-2xl p-3 md:w-[420px]"
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white">
           <MaskIcon name="link" size={18} />
@@ -100,7 +102,7 @@ export function CookbookView({
       ) : shown.length === 0 ? (
         <p className="text-body text-ink-muted">{strings.noMatch}</p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-4 xl:gap-4">
           {shown.map((recipe, index) => {
             const meta = [
               recipe.totalMinutes
@@ -121,15 +123,15 @@ export function CookbookView({
               <li key={recipe.id}>
                 <Link
                   href={`/recipes/${recipe.id}`}
-                  className="flex items-center gap-3 py-2.5"
+                  className="md:border-line flex items-center gap-3 py-2.5 md:h-full md:overflow-hidden md:rounded-[20px] md:border md:p-0 xl:flex-col xl:items-stretch"
                 >
                   <span
                     aria-hidden
-                    className={`flex size-16 shrink-0 items-center justify-center rounded-md bg-gradient-to-r ${HERO_GRADIENTS[index % HERO_GRADIENTS.length]}`}
+                    className={`flex size-16 shrink-0 items-center justify-center rounded-md bg-gradient-to-r md:h-full md:min-h-24 md:w-24 md:rounded-none xl:h-[120px] xl:w-full ${HERO_GRADIENTS[index % HERO_GRADIENTS.length]}`}
                   >
                     <MaskIcon name="utensils" size={22} />
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 md:py-3 md:pr-4 xl:p-4 xl:pt-1">
                     <span className="text-body font-semibold">
                       {recipe.title}
                     </span>

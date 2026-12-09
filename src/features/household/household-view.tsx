@@ -48,7 +48,7 @@ export function HouseholdView({
   const [pending, start] = useTransition();
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-2 pb-6">
+    <div className="flex flex-col gap-5 px-5 pt-2 pb-6 md:px-7 xl:px-10">
       <section className="flex flex-col gap-1">
         <h2 className="text-caption text-ink-muted font-medium uppercase">
           {strings.members}

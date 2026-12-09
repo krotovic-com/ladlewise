@@ -45,7 +45,7 @@ export function ImportPreview({
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-3.5 px-5 pb-6">
+      <div className="flex flex-1 flex-col gap-3.5 px-5 pb-6 md:max-w-[808px] md:px-7 xl:max-w-[840px] xl:px-10">
         <p className="text-small text-basil flex items-center gap-2 font-semibold">
           <MaskIcon name="check" size={16} />
           {strings.done}
@@ -114,9 +114,10 @@ export function ImportPreview({
           </p>
         )}
       </div>
-      <footer className="border-line sticky bottom-0 grid grid-cols-[1fr_auto] gap-2.5 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]">
+      <footer className="border-line sticky bottom-0 grid grid-cols-[1fr_auto] gap-2.5 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))] md:flex md:justify-end md:px-7 md:pb-6 xl:px-10">
         <Button
           variant="secondary"
+          className="md:w-auto"
           disabled={pending || missing.length === 0}
           onClick={() =>
             run(async () => {

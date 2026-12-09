@@ -248,7 +248,7 @@ function ScanReview({
         backLabel={strings.back}
         onBack={onBack}
       />
-      <div className="flex flex-1 flex-col gap-3 px-5 pt-2 pb-4">
+      <div className="flex flex-1 flex-col gap-3 px-5 pt-2 pb-4 md:max-w-[808px] md:px-7 xl:max-w-[840px] xl:px-10">
         <p className="text-small bg-basil-soft text-basil flex items-center gap-2.5 rounded-2xl p-3">
           <MaskIcon name="sparkle" size={20} />
           <span className="flex-1">{hint}</span>
@@ -336,8 +336,8 @@ function ScanReview({
           </p>
         )}
       </div>
-      <footer className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]">
-        <Button disabled={pending} onClick={confirm}>
+      <footer className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))] md:flex md:justify-end md:px-7 md:pb-6 xl:px-10">
+        <Button className="md:w-auto" disabled={pending} onClick={confirm}>
           {strings.confirm}
         </Button>
       </footer>

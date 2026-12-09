@@ -15,8 +15,8 @@ async function Cookbook() {
   const recipes = await listCookbook(getDb(), user.householdId!, lang);
   return (
     <>
-      <header className="flex min-h-14 items-center gap-3 px-5 py-2">
-        <h1 className="font-display text-h1 flex-1 font-bold">
+      <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
+        <h1 className="font-display text-h1 xl:text-display flex-1 font-bold">
           {t("ui.recipes.title")}
         </h1>
         <Link

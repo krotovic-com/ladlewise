@@ -24,8 +24,8 @@ export function RecipesNav({
     </Link>
   );
   return (
-    <nav aria-label={label} className="px-5">
-      <div className="bg-cream flex gap-1 rounded-full p-1">
+    <nav aria-label={label} className="px-5 md:px-7 xl:px-10">
+      <div className="bg-cream flex gap-1 rounded-full p-1 md:w-[320px]">
         {item("/recipes", ideas, active === "ideas")}
         {item("/recipes/cookbook", cookbook, active === "cookbook")}
       </div>

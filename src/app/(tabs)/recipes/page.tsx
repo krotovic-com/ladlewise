@@ -41,14 +41,14 @@ async function Ideas({ searchParams }: PageProps<"/recipes">) {
 
   const notice = (text: string, href: string, action: string) => (
     <>
-      <header className="flex min-h-14 flex-col justify-center gap-0.5 px-5 py-2">
+      <header className="flex min-h-14 flex-col justify-center gap-0.5 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
         <p className="text-caption text-ink-muted font-medium">{eyebrow}</p>
-        <h1 className="font-display text-h1 font-bold">
+        <h1 className="font-display text-h1 xl:text-display font-bold">
           {t("ui.recipes.ideas_title")}
         </h1>
       </header>
       {nav}
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <div className="flex flex-col gap-3 px-5 pt-4 md:px-7 xl:px-10">
         <p className="text-body">{text}</p>
         <Link href={href} className={buttonClass()}>
           {action}

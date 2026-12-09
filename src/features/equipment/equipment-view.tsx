@@ -61,7 +61,7 @@ function EditSheet({
   return (
     <BottomSheet open onClose={onClose} label={strings.editTitle}>
       <form
-        className="flex flex-col gap-3 px-5 pt-2 pb-6"
+        className="flex flex-col gap-3 px-5 pt-2 pb-6 md:px-7 xl:px-10"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -210,7 +210,7 @@ export function EquipmentList({
   }
 
   return (
-    <div className="flex flex-col gap-3 px-5 pt-2 pb-4">
+    <div className="flex flex-col gap-3 px-5 pt-2 pb-4 md:px-7 xl:px-10">
       <section className="bg-turmeric flex flex-col gap-3 rounded-2xl p-4">
         <div className="flex items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white">

@@ -46,7 +46,7 @@ export function DraftReview({
         backLabel={back}
         onBack={onBack}
       />
-      <div className="flex flex-1 flex-col gap-3 px-5 pt-2">
+      <div className="flex flex-1 flex-col gap-3 px-5 pt-2 md:px-7 xl:px-10">
         <p
           className={`text-small flex items-center gap-2.5 rounded-2xl p-3 ${
             aiHint ? "bg-basil-soft text-basil" : "bg-cream text-ink"
