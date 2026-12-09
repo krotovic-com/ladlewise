@@ -37,7 +37,7 @@ async function Home() {
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-dvh flex-col px-6 pt-12 pb-8">
+    <main className="flex flex-1 flex-col px-6 pt-12 pb-8">
       <Suspense>
         <Home />
       </Suspense>

@@ -75,6 +75,23 @@ Tables never store localized text; they derive a key from their id, such as
 - Data texts are read with `getTexts(keys)`. A missing row falls back to
   Czech.
 
+## Claude (AI)
+
+Claude is called only from server code in `src/lib/ai`:
+
+- `runStructured()` checks the household's API key and monthly limit, picks
+  the model for the use case, asks for JSON that matches a Zod schema, and
+  records tokens and cost in `ai_usage`. It uses prompt caching and
+  Anthropic's server-side fallback on refusals.
+- The key is entered in Settings → AI a modely, verified with Anthropic,
+  stored AES-256-GCM encrypted (`AI_KEY_ENCRYPTION_KEY`, or derived from
+  `BETTER_AUTH_SECRET`) and never sent back to the browser.
+- Settings has four model slots (photos, recipes, cook chat, text).
+  `USE_CASE_SLOT` in `src/lib/ai/models.ts` maps each use case to one.
+- `AI_MODE=replay` answers from recorded responses in `tests/fixtures/ai`
+  and never calls the API; tests and e2e use it. `AI_MODE=record` calls
+  Claude and saves each response there.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

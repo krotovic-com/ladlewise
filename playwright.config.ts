@@ -43,6 +43,9 @@ export default defineConfig({
       // Absolute: the standalone server changes its working directory.
       EMAIL_OUTBOX_DIR: path.resolve(".e2e-outbox"),
       RESEND_API_KEY: "",
+      // Never call Claude from e2e tests.
+      AI_MODE: "replay",
+      AI_FIXTURES_DIR: path.resolve("tests/fixtures/ai"),
     },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,

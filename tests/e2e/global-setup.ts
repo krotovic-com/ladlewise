@@ -2,7 +2,7 @@ import { rm } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { seedOwner } from "@/lib/auth/seed-owner";
 import { createDb } from "@/lib/db/client";
-import { passkey, session } from "@/lib/db/schema";
+import { aiSettings, aiUsage, passkey, session } from "@/lib/db/schema";
 import { E2E_OUTBOX, E2E_OWNER } from "./fixtures";
 
 /** Seeds the e2e owner account, resets its passkeys and empties the outbox. */
@@ -11,9 +11,21 @@ export default async function globalSetup() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set for e2e tests");
   const { db, pool } = createDb(url);
-  const { userId } = await seedOwner(db, E2E_OWNER);
+  const { userId, householdId } = await seedOwner(db, E2E_OWNER);
   // Start every run without passkeys or sessions so reruns behave the same.
   await db.delete(passkey).where(eq(passkey.userId, userId));
   await db.delete(session).where(eq(session.userId, userId));
+  // No API key yet, and 3,20 € already spent this month (as in the design).
+  await db.delete(aiSettings).where(eq(aiSettings.householdId, householdId));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, householdId));
+  await db.insert(aiUsage).values({
+    householdId,
+    userId,
+    useCase: "recipe_ideas",
+    model: "claude-sonnet-5-5",
+    inputTokens: 1000,
+    outputTokens: 500,
+    costEur: 3.2,
+  });
   await pool.end();
 }
