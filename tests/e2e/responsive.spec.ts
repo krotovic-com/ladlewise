@@ -106,3 +106,41 @@ test("shows the shopping list next to the receipt scan", async ({ page }) => {
   expect(scan!.x).toBeGreaterThan(add!.x + add!.width);
   await shot(page, "shopping");
 });
+
+test("cooks with the AI chat as a side panel", async ({ page }) => {
+  await signInWithEmailLink(page, viewer());
+  await page.goto("/recipes/cookbook");
+  await page.getByRole("link", { name: /Krémové kuřecí rizoto/ }).click();
+  await page.getByRole("button", { name: "Začít vařit" }).click();
+  await expect(page).toHaveURL(/\/cook\//);
+  await expect(
+    page.getByRole("heading", { name: "Připravte si na stůl" }),
+  ).toBeVisible();
+  await shot(page, "cook-table");
+
+  await page.getByRole("button", { name: "Mám vše na stole" }).click();
+  await page.getByRole("button", { name: "Hotovo, začít vařit" }).click();
+  await page.getByRole("button", { name: "Zeptat se AI" }).click();
+  const chat = page.getByRole("complementary", { name: "Zeptat se AI" });
+  await expect(chat).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await shot(page, "cook-chat");
+  await chat.getByRole("button", { name: "Zavřít chat" }).click();
+  await expect(chat).toHaveCount(0);
+});
+
+test("takes photos with the camera on tablets, uploads on desktops", async ({
+  page,
+}) => {
+  await signInWithEmailLink(page, viewer());
+  await page.goto("/inventory/photo");
+  if (test.info().project.name === "desktop") {
+    await expect(
+      page.getByRole("heading", { name: "Přetáhněte fotky sem" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Vyfotit" })).toHaveCount(0);
+  } else {
+    await expect(page.getByRole("button", { name: "Vyfotit" })).toBeVisible();
+  }
+  await shot(page, "photo");
+});

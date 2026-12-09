@@ -77,12 +77,14 @@ export function DoneScreen({
 
   return (
     <main className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-5 pb-4">
-        <div className="flex flex-col items-center gap-2.5">
-          <span className="bg-turmeric flex size-[72px] items-center justify-center rounded-full">
+      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-5 pb-4 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center md:gap-8 md:px-7 md:py-8 xl:grid-cols-[minmax(0,1fr)_520px] xl:px-10">
+        <div className="flex flex-col items-center gap-2.5 md:gap-4">
+          <span className="bg-turmeric flex size-[72px] items-center justify-center rounded-full md:size-24">
             <MaskIcon name="check" size={36} />
           </span>
-          <h1 className="font-display text-h1 font-bold">{strings.title}</h1>
+          <h1 className="font-display text-h1 xl:text-display font-bold">
+            {strings.title}
+          </h1>
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5].map((stars) => (
               <button
@@ -111,7 +113,7 @@ export function DoneScreen({
 
         <section
           aria-labelledby="deduct"
-          className="border-line flex flex-col gap-1 rounded-2xl border p-4"
+          className="border-line flex flex-col gap-1 rounded-2xl border p-4 md:p-6"
         >
           <h2
             id="deduct"
@@ -213,17 +215,22 @@ export function DoneScreen({
           </ul>
         </section>
         {failed && (
-          <p role="alert" className="text-small text-tomato">
+          <p role="alert" className="text-small text-tomato md:col-start-2">
             {strings.failed}
           </p>
         )}
       </div>
-      <footer className="border-line sticky bottom-0 flex flex-col gap-2.5 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]">
-        <Button disabled={pending} onClick={() => finish(true)}>
+      <footer className="border-line sticky bottom-0 flex flex-col gap-2.5 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))] md:flex-row-reverse md:justify-start md:px-7 md:pb-5 xl:px-10">
+        <Button
+          className="md:w-auto md:min-w-[280px]"
+          disabled={pending}
+          onClick={() => finish(true)}
+        >
           {strings.confirm}
         </Button>
         <Button
           variant="ghost"
+          className="md:w-auto"
           disabled={pending}
           onClick={() => finish(false)}
         >

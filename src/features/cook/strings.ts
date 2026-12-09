@@ -26,6 +26,8 @@ export function cookStrings(t: Translator) {
     },
     step: {
       label: t("ui.cook.step.label"),
+      short: t("ui.cook.step.short"),
+      upNext: t("ui.cook.step.up_next"),
       back: t("ui.cook.step.back"),
       next: t("ui.cook.step.next"),
       finish: t("ui.cook.step.finish"),

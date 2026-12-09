@@ -204,6 +204,10 @@ export async function seedViewer(
       createdBy: viewer.userId,
     });
   }
+  await saveApiKey(db, hh, "sk-ant-e2e-viewer-key-0000-view", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
   return { ...viewer, recipeId };
 }
 
