@@ -2,8 +2,10 @@
 # forwards to the app on port 3000.
 #
 # Update:  docker compose pull
-#          docker compose run --rm migrate
 #          docker compose up -d
+#
+# The app container applies database migrations before it starts serving;
+# the worker waits until the app is healthy, so it never sees an old schema.
 name: ladlewise
 
 x-app: &app
@@ -27,11 +29,15 @@ services:
   worker:
     <<: *app
     command: ["node", "dist/worker.mjs"]
+    depends_on:
+      app:
+        condition: service_healthy
     healthcheck:
       disable: true
     volumes:
       - uploads:/data/uploads
 
+  # Runs migrations or other one-off scripts by hand, e.g. seed-owner.
   migrate:
     <<: *app
     restart: "no"

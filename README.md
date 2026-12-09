@@ -224,9 +224,15 @@ commit SHA and `latest`). On the server, with `docker/compose.yml`,
 
 ```sh
 docker compose pull
-docker compose run --rm migrate
 docker compose up -d
 ```
+
+The app container applies database migrations and seeds the UI strings
+before it starts serving (`docker/start.sh`), and the worker starts only
+once the app is healthy. If a migration fails, the app exits with the error
+in `docker compose logs app` and nothing is served from a half-migrated
+database. Set `MIGRATE_ON_START=0` to turn this off and run
+`docker compose run --rm migrate` by hand instead.
 
 Create the first account once, then open the app and use the email link:
 
