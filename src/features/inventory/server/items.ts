@@ -38,6 +38,8 @@ export type NewItem = {
   location: Location;
   expiresOn: string | null;
   expirySource: "ai" | "user" | null;
+  /** Catalog id when it is already known (e.g. from the shopping list). */
+  ingredientId?: string;
   /** Catalog hints, used only when the ingredient is new. */
   category?: Category;
   shelfLifeDays?: number | null;
@@ -79,12 +81,14 @@ export async function addItems(
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const item of items) {
-    const ingredientId = await ingredientIdFor(db, item.name, scope.lang, {
-      category: item.category,
-      location: item.location,
-      shelfLifeDays: item.shelfLifeDays,
-      origin: item.expirySource === "ai" ? "ai" : "user",
-    });
+    const ingredientId =
+      item.ingredientId ??
+      (await ingredientIdFor(db, item.name, scope.lang, {
+        category: item.category,
+        location: item.location,
+        shelfLifeDays: item.shelfLifeDays,
+        origin: item.expirySource === "ai" ? "ai" : "user",
+      }));
     const [row] = await db
       .insert(inventoryItem)
       .values({

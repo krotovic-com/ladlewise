@@ -2,7 +2,7 @@ import { readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { addItems } from "@/features/inventory/server/items";
+import { addItems, ingredientIdFor } from "@/features/inventory/server/items";
 import { seedOwner } from "@/lib/auth/seed-owner";
 import { deleteRecipe } from "@/lib/catalog/recipes";
 import { addDays, HOME_TIME_ZONE, todayIn } from "@/lib/dates";
@@ -28,6 +28,8 @@ import {
   E2E_OUTBOX,
   E2E_OWNER,
   E2E_PAGES_PORT,
+  E2E_SHOPPER,
+  E2E_SHOPPING_LIST,
 } from "./fixtures";
 
 /** Serves tests/fixtures/pages/<name>.html at /recept/<name>. */
@@ -88,6 +90,7 @@ export default async function globalSetup() {
   });
 
   await seedChef(db);
+  await seedShopper(db);
   await pool.end();
 
   const pages = await servePages();
@@ -131,4 +134,31 @@ export async function seedChef(db: ReturnType<typeof createDb>["db"]) {
     encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
   });
   return { ...chef, today };
+}
+
+/** The shopper starts with a fixed list, an empty inventory and a key. */
+export async function seedShopper(db: ReturnType<typeof createDb>["db"]) {
+  const shopper = await seedOwner(db, E2E_SHOPPER);
+  const hh = shopper.householdId;
+  await db.delete(session).where(eq(session.userId, shopper.userId));
+  await db.delete(shoppingItem).where(eq(shoppingItem.householdId, hh));
+  await db.delete(inventoryItem).where(eq(inventoryItem.householdId, hh));
+  await db.delete(aiUsage).where(eq(aiUsage.householdId, hh));
+  const start = Date.now() - 60_000;
+  for (const [i, item] of E2E_SHOPPING_LIST.entries()) {
+    await db.insert(shoppingItem).values({
+      householdId: hh,
+      ingredientId: await ingredientIdFor(db, item.name, "cs"),
+      source: item.source,
+      reason: item.source === "staple" ? "running_low" : null,
+      createdBy: shopper.userId,
+      // Distinct times keep the list order (and the recorded prompt) fixed.
+      createdAt: new Date(start + i * 1000),
+    });
+  }
+  await saveApiKey(db, hh, "sk-ant-e2e-shopper-key-0000-shop", {
+    transport: replayTransport("unused"),
+    encryptionKey: encryptionKey({ BETTER_AUTH_SECRET: E2E_AUTH_SECRET }),
+  });
+  return shopper;
 }

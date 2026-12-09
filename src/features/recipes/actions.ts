@@ -122,6 +122,7 @@ export async function addToShoppingListAction(
     z.string().max(100).parse(quantity),
   );
   revalidatePath(`/recipes/${recipeId}`);
+  revalidatePath("/shopping");
 }
 
 export type ImportOutcome =
@@ -198,4 +199,5 @@ export async function addMissingToShoppingListAction(id: string) {
     );
   }
   revalidatePath("/recipes", "layout");
+  revalidatePath("/shopping");
 }

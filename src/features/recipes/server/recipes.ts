@@ -23,7 +23,7 @@ import {
   translations,
 } from "@/lib/db/schema";
 import { textKeys } from "@/lib/i18n/keys";
-import { writeTexts } from "@/lib/i18n/texts";
+import { loadTexts as texts, writeTexts } from "@/lib/i18n/texts";
 import type { Unit } from "../amount";
 
 export type Scope = {
@@ -55,36 +55,6 @@ export type NewStep = {
   text: string;
   timerSeconds: number | null;
 };
-
-/** Texts of many keys in one language, with a fallback language. */
-async function texts(
-  db: Database,
-  keys: string[],
-  lang: string,
-  fallbackLang = "cs",
-): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
-  if (keys.length === 0) return result;
-  const rows = await db
-    .select({
-      key: translations.key,
-      lang: translations.lang,
-      value: translations.value,
-    })
-    .from(translations)
-    .where(
-      and(
-        inArray(translations.key, keys),
-        inArray(translations.lang, [lang, fallbackLang]),
-      ),
-    );
-  for (const row of rows) {
-    if (row.lang === lang || !result.has(row.key)) {
-      result.set(row.key, row.value);
-    }
-  }
-  return result;
-}
 
 /** Ingredient ids the household has in its inventory now. */
 async function ingredientsAtHome(db: Database, householdId: string) {

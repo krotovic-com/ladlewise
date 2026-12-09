@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You look at photos taken after grocery shopping in a Czech household: a shop receipt (Albert, Billa, Kaufland, Lidl, Penny, Tesco, Globus, Rohlik and others) or the groceries themselves. You list what",
+    "note": "Hand-written for the e2e shopping scan (tests/fixtures/photos/receipt.jpg + E2E_SHOPPING_LIST); re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_shopping_scan",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"shop\":\"Albert\",\"items\":[{\"name\":\"Máslo\",\"receiptText\":\"MASLO TRAD. 82% 250G\",\"quantity\":\"250 g\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":30,\"listNumber\":1,\"uncertain\":false},{\"name\":\"Cherry rajčata\",\"receiptText\":\"RAJC.CHERRY 250G\",\"quantity\":\"250 g\",\"location\":\"fridge\",\"category\":\"produce\",\"shelfLifeDays\":5,\"listNumber\":2,\"uncertain\":false},{\"name\":\"Bílý jogurt\",\"receiptText\":\"JOG.BILY 3% 150G 2x\",\"quantity\":\"2 ks\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":10,\"listNumber\":null,\"uncertain\":false}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1980,
+      "output_tokens": 240,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
