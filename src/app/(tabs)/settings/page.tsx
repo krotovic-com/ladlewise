@@ -91,6 +91,14 @@ async function Settings() {
             summary={equipmentSummary(t, lang, appliances.length)}
           />
         )}
+        {householdId && (
+          <SettingsRow
+            href="/settings/household"
+            icon="user"
+            title={t("ui.settings.household.title")}
+            summary={t("ui.settings.household.summary")}
+          />
+        )}
       </nav>
       <div className="pt-4">
         <SignOutButton label={t("ui.account.sign_out")} />

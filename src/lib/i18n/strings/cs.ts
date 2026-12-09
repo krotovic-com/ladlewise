@@ -42,6 +42,12 @@ export const cs = {
     "Odkaz pro přihlášení už neplatí. Pošlete si nový.",
   "ui.sign_in.error_generic": "Něco se pokazilo. Zkuste to prosím znovu.",
 
+  "ui.email.invitation.subject": "{inviter} vás zve do Ladlewise",
+  "ui.email.invitation.intro":
+    "{inviter} vás zve do domácnosti {household} v Ladlewise. Budete sdílet zásoby, recepty a nákupní seznam.",
+  "ui.email.invitation.button": "Otevřít pozvánku",
+  "ui.email.invitation.ignore":
+    "Pozvánka platí 7 dní. Pokud ji nečekáte, můžete tento e-mail ignorovat.",
   "ui.email.magic_link.subject": "Přihlášení do Ladlewise",
   "ui.email.magic_link.intro":
     "Pro přihlášení do Ladlewise použijte odkaz níže. Platí 10 minut a funguje jen jednou.",
@@ -102,6 +108,42 @@ export const cs = {
   "ui.settings.ai.cap_decrease": "Snížit limit",
   "ui.settings.ai.cap_increase": "Zvýšit limit",
   "ui.settings.ai.save_failed": "Uložení se nepovedlo. Zkuste to znovu.",
+
+  // Household and invitations
+  "ui.settings.household.title": "Domácnost a pozvánky",
+  "ui.settings.household.summary": "Pozvat člena domácnosti",
+  "ui.household.members": "Členové",
+  "ui.household.you": "vy",
+  "ui.household.pending": "Čekající pozvánky",
+  "ui.household.pending_until": "platí do {date}",
+  "ui.household.cancel_invite": "Zrušit pozvánku pro {email}",
+  "ui.household.invite_title": "Pozvat člena",
+  "ui.household.invite_hint":
+    "Pošleme e-mail s odkazem. Pozvaný uvidí stejné zásoby, recepty a nákupní seznam a může zvát další.",
+  "ui.household.invite_label": "E-mail",
+  "ui.household.invite_placeholder": "partner@email.cz",
+  "ui.household.invite_send": "Poslat pozvánku",
+  "ui.household.invite_sent": "Pozvánka odeslána na {email}.",
+  "ui.household.invite_member": "{email} už je členem domácnosti.",
+  "ui.household.invite_failed":
+    "Pozvánku se nepodařilo odeslat. Zkuste to znovu.",
+  "ui.invite.title": "Pozvánka do domácnosti",
+  "ui.invite.intro": "{inviter} vás zve do domácnosti {household}.",
+  "ui.invite.explain":
+    "Budete sdílet zásoby, recepty a nákupní seznam. Pozvánka je pro {email}.",
+  "ui.invite.name_label": "Vaše jméno",
+  "ui.invite.name_placeholder": "Jana",
+  "ui.invite.send_link": "Poslat přihlašovací odkaz",
+  "ui.invite.link_sent":
+    "Odkaz jsme poslali na {email}. Otevřete ho v tomto telefonu a pozvánku pak přijmete.",
+  "ui.invite.accept": "Přijmout pozvánku",
+  "ui.invite.wrong_account":
+    "Pozvánka je pro {email}, ale jste přihlášeni jako {current}. Odhlaste se a otevřete odkaz znovu.",
+  "ui.invite.already_member": "Už jste členem domácnosti {household}.",
+  "ui.invite.open_app": "Otevřít Ladlewise",
+  "ui.invite.gone":
+    "Tahle pozvánka už neplatí. Požádejte o novou toho, kdo vás pozval.",
+  "ui.invite.failed": "Přijetí se nepovedlo. Zkuste to znovu.",
 
   // Taste profile (Figma 20)
   "ui.settings.taste.title": "Chuťový profil",
