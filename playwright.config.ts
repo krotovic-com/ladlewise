@@ -31,6 +31,18 @@ export default defineConfig({
     {
       name: "phone",
       use: { ...devices["Pixel 7"] },
+      testIgnore: /responsive\.spec/,
+    },
+    // Tablet (landscape) and desktop layouts from the Figma pages.
+    {
+      name: "tablet",
+      use: { viewport: { width: 1194, height: 834 }, hasTouch: true },
+      testMatch: /responsive\.spec/,
+    },
+    {
+      name: "desktop",
+      use: { viewport: { width: 1440, height: 900 } },
+      testMatch: /responsive\.spec/,
     },
   ],
   webServer: {

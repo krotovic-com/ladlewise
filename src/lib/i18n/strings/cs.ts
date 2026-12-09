@@ -21,6 +21,10 @@ export const cs = {
   "ui.home.suggest.body":
     "Navrhnu 3–5 receptů ze zásob. Nejdřív použiji to, co brzy projde.",
   "ui.home.suggest.action": "Navrhnout recepty",
+  "ui.home.suggest.more": "Další návrhy",
+  "ui.home.shopping.one": "{count} položka",
+  "ui.home.shopping.few": "{count} položky",
+  "ui.home.shopping.other": "{count} položek",
   "ui.common.loading": "Načítání…",
 
   "ui.sign_in.title": "Přihlášení",

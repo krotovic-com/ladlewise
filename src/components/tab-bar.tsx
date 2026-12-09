@@ -12,9 +12,19 @@ export type Tab = {
   disabled?: boolean;
 };
 
-function isActive(pathname: string, href: string) {
+export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
+
+/** Screens that show the bottom tab bar on phones; deeper screens hide it. */
+const TAB_ROOTS = new Set([
+  "/",
+  "/inventory",
+  "/recipes",
+  "/recipes/cookbook",
+  "/shopping",
+  "/settings",
+]);
 
 /** Bottom navigation from the design: Domů, Zásoby, Recepty, Nákup, Nastavení. */
 export function TabBar({
@@ -27,10 +37,11 @@ export function TabBar({
   soonLabel: string;
 }) {
   const pathname = usePathname();
+  if (!TAB_ROOTS.has(pathname)) return null;
   return (
     <nav
       aria-label={label}
-      className="border-line sticky bottom-0 z-10 flex border-t bg-white px-2 pt-2 pb-[max(24px,env(safe-area-inset-bottom))]"
+      className="border-line sticky bottom-0 z-10 flex border-t bg-white px-2 pt-2 pb-[max(24px,env(safe-area-inset-bottom))] md:hidden"
     >
       {tabs.map((tab) => {
         const active = isActive(pathname, tab.href);

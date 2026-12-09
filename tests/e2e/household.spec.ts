@@ -54,7 +54,7 @@ test("invites a partner who joins the household", async ({ page, browser }) => {
 
   await partner.goto("/settings");
   await expect(
-    partner.getByText(`${E2E_HOST.household} · 2 členové`),
+    partner.getByRole("main").getByText(`${E2E_HOST.household} · 2 členové`),
   ).toBeVisible();
 
   // The host sees Jana as a member and no pending invitation.

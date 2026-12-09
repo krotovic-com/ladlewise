@@ -16,7 +16,9 @@ test("sets up Claude: key, models and monthly limit", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Nastavení" }),
   ).toBeVisible();
-  await expect(page.getByText("E2E domácnost · 1 člen")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("E2E domácnost · 1 člen"),
+  ).toBeVisible();
   const aiRow = page.getByRole("link", { name: /AI a modely/ });
   await expect(aiRow).toContainText("Claude · zatím bez API klíče");
 

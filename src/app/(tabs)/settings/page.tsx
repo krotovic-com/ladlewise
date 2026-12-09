@@ -7,20 +7,12 @@ import { tasteSummary } from "@/features/taste/summary";
 import { aiOverview } from "@/features/settings/ai-overview";
 import { householdSummary } from "@/features/settings/queries";
 import { SettingsRow } from "@/features/settings/settings-row";
+import { initials } from "@/features/account/initials";
 import { SignOutButton } from "@/features/account/sign-out-button";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { formatEur, pluralCategory } from "@/lib/i18n/format";
 import { currentLang, getT } from "@/lib/i18n/server";
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toLocaleUpperCase())
-    .join("");
-}
 
 async function Settings() {
   const [t, user] = await Promise.all([getT(), requireUser()]);

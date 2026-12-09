@@ -9,6 +9,23 @@ export const E2E_OWNER = {
   household: "E2E domácnost",
 };
 
+/**
+ * Look at the tablet and desktop layouts (responsive.spec.ts), one account
+ * per project so the two can sign in at the same time. Seeded like the chef.
+ */
+export const E2E_VIEWERS = {
+  tablet: {
+    email: "e2e-tablet@example.com",
+    name: "Tablet Kuchař",
+    household: "E2E tablet",
+  },
+  desktop: {
+    email: "e2e-desktop@example.com",
+    name: "Desktop Kuchař",
+    household: "E2E desktop",
+  },
+} as const;
+
 /** Has its own household with an API key, for the inventory tests. */
 export const E2E_COOK = {
   email: "e2e-cook@example.com",
