@@ -181,6 +181,43 @@ export const cs = {
   "ui.inventory.review.save.other": "Uložit {count} položek",
   "ui.inventory.review.save_failed":
     "Položky se nepodařilo uložit. Zkuste to znovu.",
+
+  "ui.inventory.photo.title": "Vyfotit zásoby",
+  "ui.inventory.photo.close": "Zavřít fotoaparát",
+  "ui.inventory.photo.mode_label": "Co fotíte",
+  "ui.inventory.photo.mode.fridge": "Lednice / police",
+  "ui.inventory.photo.mode.receipt": "Účtenka",
+  "ui.inventory.photo.gallery": "Vybrat z galerie",
+  "ui.inventory.photo.shutter": "Vyfotit",
+  "ui.inventory.photo.done": "Hotovo",
+  "ui.inventory.photo.type_instead": "Napsat ručně",
+  "ui.inventory.photo.aim.fridge": "Namiřte na otevřenou lednici nebo polici",
+  "ui.inventory.photo.aim.receipt": "Vyfoťte celou účtenku, i delší",
+  "ui.inventory.photo.working": "Rozpoznávám…",
+  "ui.inventory.photo.found.one":
+    "Rozpoznána {count} položka · můžete přidat další fotku",
+  "ui.inventory.photo.found.few":
+    "Rozpoznány {count} položky · můžete přidat další fotku",
+  "ui.inventory.photo.found.other":
+    "Rozpoznáno {count} položek · můžete přidat další fotku",
+  "ui.inventory.photo.nothing":
+    "AI na fotce nic nenašla. Zkuste to z jiného úhlu.",
+  "ui.inventory.photo.failed":
+    "Fotku se nepodařilo zpracovat. Zkuste to znovu.",
+  "ui.inventory.photo.too_large": "Fotka je moc velká. Zkuste jinou.",
+  "ui.inventory.photo.budget_exceeded":
+    "Měsíční limit pro AI je vyčerpaný. Položky můžete napsat ručně.",
+  "ui.inventory.photo.no_camera":
+    "Fotoaparát se nepodařilo spustit. Vyberte fotku z galerie.",
+  "ui.inventory.photo.no_key_title": "Fotky potřebují AI",
+  "ui.inventory.photo.no_key":
+    "Pro rozpoznání zásob z fotek si v Nastavení přidejte API klíč Claude. Zatím můžete zásoby napsat ručně.",
+  "ui.inventory.photo.open_settings": "Otevřít nastavení AI",
+  "ui.inventory.photo.review.one": "Z fotek · {count} položka",
+  "ui.inventory.photo.review.few": "Z fotek · {count} položky",
+  "ui.inventory.photo.review.other": "Z fotek · {count} položek",
+  "ui.inventory.photo.review.hint":
+    "Zkontrolujte, co AI na fotkách poznala. Klepnutím upravíte název, množství nebo místo.",
 } as const;
 
 export type UiKey = keyof typeof cs;

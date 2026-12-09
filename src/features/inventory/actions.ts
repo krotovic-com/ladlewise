@@ -16,6 +16,9 @@ import {
   recordUsedSome,
 } from "./server/items";
 import { draftItemsFromText, MAX_TEXT_LENGTH } from "./server/parse";
+import { draftItemsFromPhotos } from "./server/photos";
+import { getStorage } from "@/lib/storage/server";
+import { discardUploads, settleUploads } from "@/lib/storage/uploads";
 
 async function scope() {
   const user = await requireUser();
@@ -64,6 +67,52 @@ export async function addItemsAction(items: unknown) {
   const parsed = z.array(newItemSchema).min(1).max(100).parse(items);
   await addItems(getDb(), s, parsed);
   changed();
+}
+
+const uploadIds = z.array(z.uuid()).max(20);
+
+/** Recognizes items on photos uploaded with POST /api/uploads. */
+export async function draftFromPhotosAction(
+  ids: string[],
+  kind: "fridge" | "receipt",
+) {
+  const s = await scope();
+  return draftItemsFromPhotos(
+    getAiDeps(),
+    getStorage(),
+    s,
+    uploadIds.min(1).parse(ids),
+    z.enum(["fridge", "receipt"]).parse(kind),
+    todayIn(HOME_TIME_ZONE),
+  );
+}
+
+/**
+ * Saves the confirmed items and lets the photos go: fridge photos are
+ * deleted now, receipts are kept for 30 days.
+ */
+export async function addPhotoItemsAction(items: unknown, ids: string[]) {
+  const s = await scope();
+  const parsed = z.array(newItemSchema).min(1).max(100).parse(items);
+  await addItems(getDb(), s, parsed);
+  await settleUploads(
+    getDb(),
+    getStorage(),
+    s.householdId,
+    uploadIds.parse(ids),
+  );
+  changed();
+}
+
+/** The person left the camera without saving: drop every photo now. */
+export async function discardPhotosAction(ids: string[]) {
+  const s = await scope();
+  await discardUploads(
+    getDb(),
+    getStorage(),
+    s.householdId,
+    uploadIds.parse(ids),
+  );
 }
 
 export async function usedSomeAction(id: string, quantityLeft: string) {

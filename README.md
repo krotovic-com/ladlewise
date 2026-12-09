@@ -101,6 +101,14 @@ New items are typed as a note and checked on a review screen: Claude's
 text model turns the note into items with a shelf-life estimate, or,
 without a key or budget, the note is split by commas and lines.
 
+Photos are the default way in (`/inventory/photo`). Each photo of the
+fridge, a shelf or a receipt is uploaded to `POST /api/uploads`, stored in
+`UPLOADS_DIR` (`src/lib/storage`), and read by Claude's vision model right
+away. Fridge photos are deleted as soon as the items are saved, receipts
+after 30 days, and unconfirmed photos after a day; the worker's hourly
+`cleanup-uploads` job does the deleting. Without an API key the screen
+points to the AI settings and the text entry.
+
 ## Deploying to the home server
 
 Pushes to `main` build `ghcr.io/krotovic-com/ladlewise` (tagged with the

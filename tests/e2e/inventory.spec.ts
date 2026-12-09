@@ -17,8 +17,11 @@ test("adds groceries from a note and keeps the inventory up to date", async ({
   ).toBeVisible();
   await expect(page.getByText("Zásoby jsou zatím prázdné")).toBeVisible();
 
-  // The note is parsed by the (replayed) text model.
+  // "Přidat" opens the camera; typing is the second way in.
   await page.getByRole("link", { name: "Přidat" }).click();
+  await page.getByRole("link", { name: "Napsat ručně" }).click();
+
+  // The note is parsed by the (replayed) text model.
   await page
     .getByLabel("Co přibylo?")
     .fill("mléko, 6 vajec, kuřecí prsa, sýr na pizzu");
@@ -88,4 +91,35 @@ test("adds groceries from a note and keeps the inventory up to date", async ({
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Vše · 3" })).toBeVisible();
+});
+
+test("adds groceries from a receipt photo", async ({ page }) => {
+  await signInWithEmailLink(page, E2E_COOK.email);
+  await page.goto("/inventory");
+  await expect(page.getByRole("button", { name: "Vše · 3" })).toBeVisible();
+  await page.getByRole("link", { name: "Přidat" }).click();
+
+  // No camera in the test browser: the gallery still works.
+  const status = page.getByRole("status");
+  await expect(status).toContainText("Fotoaparát se nepodařilo spustit");
+  await page.getByRole("radio", { name: "Účtenka" }).click();
+  await page
+    .getByTestId("photo-input")
+    .setInputFiles("tests/fixtures/photos/receipt.jpg");
+  await expect(status).toContainText(
+    "Rozpoznány 3 položky · můžete přidat další fotku",
+  );
+
+  await page.getByRole("button", { name: /^Hotovo/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kontrola položek" }),
+  ).toBeVisible();
+  await expect(page.getByText("Z fotek · 3 položky")).toBeVisible();
+  await page.getByRole("button", { name: "Uložit 3 položky" }).click();
+
+  await expect(page).toHaveURL(/\/inventory$/);
+  await expect(page.getByRole("button", { name: "Vše · 6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Máslo/ })).toContainText(
+    "250 g",
+  );
 });

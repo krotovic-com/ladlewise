@@ -186,7 +186,7 @@ export function InventoryView({
       </div>
 
       <Link
-        href="/inventory/add"
+        href="/inventory/photo"
         className="text-body bg-turmeric text-ink fixed right-5 bottom-[104px] z-20 flex items-center gap-2 rounded-full px-[18px] py-3.5 font-semibold shadow-[0px_6px_16px_0px_rgba(41,28,5,0.25)]"
       >
         <MaskIcon name="camera" size={20} />

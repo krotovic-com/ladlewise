@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { MaskIcon } from "@/components/ui/mask-icon";
 import { pluralCategory } from "@/lib/i18n/format";
 import { addItemsAction, draftFromTextAction } from "./actions";
 import type { ExpiryStrings } from "./expiry";
-import { ReviewItems, type ReviewStrings } from "./review-items";
+import { DraftReview } from "./draft-review";
+import type { ReviewStrings } from "./review-items";
 import type { DraftResult } from "./server/parse";
 import type { LocationStrings } from "./strings";
 
@@ -56,44 +56,26 @@ export function AddFromText({
       other: strings.foundOther,
     }[pluralCategory(count, lang)].replace("{count}", String(count));
     return (
-      <>
-        <PageHeader
-          title={strings.reviewTitle}
-          eyebrow={found}
-          backLabel={strings.back}
-          onBack={() => setDraft(null)}
-        />
-        <div className="flex flex-1 flex-col gap-3 px-5 pt-2">
-          <p
-            className={`text-small flex items-center gap-2.5 rounded-2xl p-3 ${
-              draft.mode === "ai"
-                ? "bg-basil-soft text-basil"
-                : "bg-cream text-ink"
-            }`}
-          >
-            <MaskIcon name="sparkle" size={20} />
-            <span className="flex-1">
-              {
-                strings.hints[
-                  draft.mode === "ai" ? "ai" : (draft.reason ?? "failed")
-                ]
-              }
-            </span>
-          </p>
-          <ReviewItems
-            initial={draft.items}
-            today={today}
-            lang={lang}
-            strings={strings.review}
-            locations={locations}
-            expiry={expiry}
-            onSave={async (items) => {
-              await addItemsAction(items);
-              router.push("/inventory");
-            }}
-          />
-        </div>
-      </>
+      <DraftReview
+        title={strings.reviewTitle}
+        eyebrow={found}
+        hint={
+          strings.hints[draft.mode === "ai" ? "ai" : (draft.reason ?? "failed")]
+        }
+        aiHint={draft.mode === "ai"}
+        back={strings.back}
+        onBack={() => setDraft(null)}
+        items={draft.items}
+        today={today}
+        lang={lang}
+        strings={strings.review}
+        locations={locations}
+        expiry={expiry}
+        onSave={async (items) => {
+          await addItemsAction(items);
+          router.push("/inventory");
+        }}
+      />
     );
   }
 

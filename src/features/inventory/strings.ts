@@ -113,3 +113,41 @@ export function addStrings(t: Translator) {
     },
   };
 }
+
+export function photoStrings(t: Translator) {
+  const add = addStrings(t);
+  return {
+    title: t("ui.inventory.photo.title"),
+    close: t("ui.inventory.photo.close"),
+    modeLabel: t("ui.inventory.photo.mode_label"),
+    modes: {
+      fridge: t("ui.inventory.photo.mode.fridge"),
+      receipt: t("ui.inventory.photo.mode.receipt"),
+    },
+    gallery: t("ui.inventory.photo.gallery"),
+    shutter: t("ui.inventory.photo.shutter"),
+    done: t("ui.inventory.photo.done"),
+    typeInstead: t("ui.inventory.photo.type_instead"),
+    aim: {
+      fridge: t("ui.inventory.photo.aim.fridge"),
+      receipt: t("ui.inventory.photo.aim.receipt"),
+    },
+    working: t("ui.inventory.photo.working"),
+    foundOne: t("ui.inventory.photo.found.one"),
+    foundFew: t("ui.inventory.photo.found.few"),
+    foundOther: t("ui.inventory.photo.found.other"),
+    nothing: t("ui.inventory.photo.nothing"),
+    failed: t("ui.inventory.photo.failed"),
+    tooLarge: t("ui.inventory.photo.too_large"),
+    budgetExceeded: t("ui.inventory.photo.budget_exceeded"),
+    noCamera: t("ui.inventory.photo.no_camera"),
+    back: add.back,
+    reviewTitle: add.reviewTitle,
+    reviewOne: t("ui.inventory.photo.review.one"),
+    reviewFew: t("ui.inventory.photo.review.few"),
+    reviewOther: t("ui.inventory.photo.review.other"),
+    reviewHint: t("ui.inventory.photo.review.hint"),
+    review: add.review,
+  };
+}
+export type PhotoStrings = ReturnType<typeof photoStrings>;

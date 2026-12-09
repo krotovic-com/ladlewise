@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You read a photo of a shop receipt from a Czech shop (Albert, Billa, Kaufland, Lidl, Penny, Tesco, Globus, Rohlik and others) and list the groceries that were bought, for a kitchen inventory app.\n\n- R",
+    "note": "Hand-written for the e2e photo test (tests/fixtures/photos/receipt.jpg); re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_inventory_receipt",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"items\":[{\"name\":\"Bílý jogurt\",\"quantity\":\"2 ks\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":10,\"uncertain\":false},{\"name\":\"Máslo\",\"quantity\":\"250 g\",\"location\":\"fridge\",\"category\":\"dairy\",\"shelfLifeDays\":30,\"uncertain\":false},{\"name\":\"Cherry rajčata\",\"quantity\":\"250 g\",\"location\":\"fridge\",\"category\":\"produce\",\"shelfLifeDays\":5,\"uncertain\":false}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1840,
+      "output_tokens": 160,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}

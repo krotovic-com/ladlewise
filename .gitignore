@@ -52,3 +52,6 @@ next-env.d.ts
 
 # e2e email outbox
 /.e2e-outbox/
+
+# local uploads
+/.data/
