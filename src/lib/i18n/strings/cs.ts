@@ -78,6 +78,8 @@ export const cs = {
   "ui.nav.soon": "Připravujeme",
 
   "ui.settings.title": "Nastavení",
+  "ui.settings.menu": "Sekce nastavení",
+  "ui.settings.profile": "Profil",
   "ui.settings.members.one": "{household} · {count} člen",
   "ui.settings.members.few": "{household} · {count} členové",
   "ui.settings.members.other": "{household} · {count} členů",

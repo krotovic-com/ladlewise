@@ -48,7 +48,7 @@ async function Ideas({ searchParams }: PageProps<"/recipes">) {
         </h1>
       </header>
       {nav}
-      <div className="flex flex-col gap-3 px-5 pt-4 md:px-7 xl:px-10">
+      <div className="flex flex-col gap-3 px-5 pt-4 md:max-w-[536px] md:px-7 xl:max-w-[560px] xl:px-10">
         <p className="text-body">{text}</p>
         <Link href={href} className={buttonClass()}>
           {action}

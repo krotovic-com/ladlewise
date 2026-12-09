@@ -284,7 +284,11 @@ export function TasteForm({
             {strings.failed}
           </p>
         )}
-        <Button onClick={save} disabled={saving} className="w-full">
+        <Button
+          onClick={save}
+          disabled={saving}
+          className="w-full md:ml-auto md:w-auto md:min-w-[240px]"
+        >
           {saving ? strings.saving : strings.save}
         </Button>
       </footer>
@@ -294,7 +298,7 @@ export function TasteForm({
         onClose={() => setRulesOpen(false)}
         label={strings.rulesSheet}
       >
-        <div className="flex flex-col gap-4 px-5 pt-2 pb-6 md:px-7 xl:px-10">
+        <div className="flex flex-col gap-4 px-5 pt-2 pb-6">
           <h2 className="font-display text-h2">{strings.rulesSheet}</h2>
           <section className="flex flex-col gap-2">
             <h3 className="text-caption text-ink-muted font-medium uppercase">

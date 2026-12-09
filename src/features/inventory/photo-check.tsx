@@ -91,7 +91,7 @@ function Review({
         backHref="/inventory"
         backLabel={strings.backToInventory}
       />
-      <div className="flex flex-1 flex-col gap-4 px-5 pt-1 pb-4 md:px-7 xl:px-10">
+      <div className="flex flex-1 flex-col gap-4 px-5 pt-1 pb-4 md:max-w-[808px] md:px-7 xl:max-w-[840px] xl:px-10">
         {empty ? (
           <p className="text-body">{strings.nothing}</p>
         ) : (

@@ -61,7 +61,7 @@ function EditSheet({
   return (
     <BottomSheet open onClose={onClose} label={strings.editTitle}>
       <form
-        className="flex flex-col gap-3 px-5 pt-2 pb-6 md:px-7 xl:px-10"
+        className="flex flex-col gap-3 px-5 pt-2 pb-6"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -245,7 +245,7 @@ export function EquipmentList({
         <p className="text-small text-ink-muted px-1">{strings.empty}</p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start">
         {items.map((item) => {
           const title = name(item, strings);
           const model = [item.brand, item.model].filter(Boolean).join(" ");

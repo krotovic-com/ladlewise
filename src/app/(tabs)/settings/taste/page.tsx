@@ -19,6 +19,7 @@ async function Taste() {
   return (
     <>
       <PageHeader
+        phoneBackOnly
         title={t("ui.settings.taste.title")}
         backHref="/settings"
         backLabel={t("ui.common.back")}

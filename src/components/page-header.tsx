@@ -13,13 +13,17 @@ export function PageHeader({
   backHref,
   onBack,
   backLabel,
+  phoneBackOnly = false,
 }: {
   title: string;
   eyebrow?: string;
   backHref?: string;
   onBack?: () => void;
   backLabel?: string;
+  /** Hide the back button from tablets up (e.g. next to the settings menu). */
+  phoneBackOnly?: boolean;
 }) {
+  const back = phoneBackOnly ? `${backClass} md:hidden` : backClass;
   const icon = <Image src="/icons/back.svg" alt="" width={20} height={20} />;
   return (
     <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
@@ -28,13 +32,13 @@ export function PageHeader({
           type="button"
           aria-label={backLabel}
           onClick={onBack}
-          className={backClass}
+          className={back}
         >
           {icon}
         </button>
       ) : (
         backHref && (
-          <Link href={backHref} aria-label={backLabel} className={backClass}>
+          <Link href={backHref} aria-label={backLabel} className={back}>
             {icon}
           </Link>
         )

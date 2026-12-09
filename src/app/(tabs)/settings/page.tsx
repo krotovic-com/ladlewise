@@ -32,7 +32,7 @@ async function Settings() {
   } as const;
 
   return (
-    <div className="flex flex-col gap-3.5 px-5 pt-2 pb-4 md:px-7 xl:px-10">
+    <div className="flex flex-col gap-3.5 px-5 pt-2 pb-4 md:max-w-[560px] md:px-7 xl:px-10">
       <section className="bg-cream flex items-center gap-3 rounded-2xl p-3.5">
         <span
           aria-hidden
@@ -53,7 +53,7 @@ async function Settings() {
         </span>
       </section>
 
-      <nav className="flex flex-col">
+      <nav className="flex flex-col md:hidden">
         {ai && (
           <SettingsRow
             href="/settings/ai"
