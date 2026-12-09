@@ -4,6 +4,11 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.url(),
   APP_URL: z.url().default("http://localhost:3000"),
   DEFAULT_LANG: z.string().min(2).default("cs"),
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  EMAIL_FROM: z.string().default("Ladlewise <ladlewise@localhost>"),
+  RESEND_API_KEY: z.string().optional(),
+  /** Writes emails as JSON files here instead of sending them (dev, tests). */
+  EMAIL_OUTBOX_DIR: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

@@ -49,3 +49,6 @@ next-env.d.ts
 /test-results/
 /blob-report/
 /playwright/.cache/
+
+# e2e email outbox
+/.e2e-outbox/

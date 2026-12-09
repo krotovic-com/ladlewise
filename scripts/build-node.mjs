@@ -6,6 +6,7 @@ await build({
   entryPoints: {
     worker: "src/worker/index.ts",
     migrate: "src/scripts/migrate.ts",
+    "seed-owner": "src/scripts/seed-owner.ts",
   },
   outdir: "dist",
   outExtension: { ".js": ".mjs" },

@@ -19,6 +19,7 @@ cp .env.example .env
 pnpm install
 pnpm db:up          # Postgres in Docker on localhost:5432
 pnpm db:migrate     # apply migrations and seed UI strings
+pnpm seed:owner --email you@example.com --name "Your name"
 pnpm dev            # http://localhost:3000
 pnpm worker         # background worker (optional for now)
 ```
@@ -44,6 +45,24 @@ pnpm check          # lint, format, types, Vitest, Playwright
 Edit the schema in `src/lib/db/schema/`, then run `pnpm db:generate` and
 commit the generated SQL in `drizzle/`. Never edit an applied migration.
 
+## Sign-in and households
+
+Better Auth (`src/lib/auth`) handles sign-in, with no passwords:
+
+- **Passkeys** are the main sign-in. They are bound to the domain in
+  `APP_URL`, so set the final domain before registering real ones.
+- **Magic links** are the backup: 10 minutes, single use, sent with Resend.
+  Without `RESEND_API_KEY` the email is printed to the log.
+- **Sign-ups are closed.** The first account and its household come from
+  `pnpm seed:owner`. Later accounts can only be created for an email with a
+  pending household invitation. Links are only sent to known or invited
+  emails, and the form answers the same either way.
+- **Households** are Better Auth organizations. Each session starts in the
+  user's first household (`session.activeOrganizationId`).
+
+Pages call `requireUser()` from `@/lib/auth` (inside `<Suspense>`). `src/proxy.ts` only
+redirects visitors without a session cookie.
+
 ## Translations
 
 Every localized text is a row in `translations(key, lang, value, origin)`.
@@ -66,6 +85,12 @@ commit SHA and `latest`). On the server, with `docker/compose.yml`,
 docker compose pull
 docker compose run --rm migrate
 docker compose up -d
+```
+
+Create the first account once, then open the app and use the email link:
+
+```sh
+docker compose run --rm migrate node dist/seed-owner.mjs --email you@example.com --name "Your name" --household "Domácnost"
 ```
 
 The app listens on port 3000 (`APP_PORT`); Hearthgate handles HTTPS and
