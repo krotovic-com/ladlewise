@@ -1,7 +1,7 @@
 #!/bin/sh
 # Writes a compressed pg_dump to /backups every day at $BACKUP_AT (container
 # time, HH:MM) and deletes dumps older than $BACKUP_KEEP_DAYS days.
-# Run once by hand: docker compose exec backup sh /usr/local/bin/backup.sh --now
+# Run once by hand: docker compose exec backup backup.sh --now
 set -eu
 
 dump() {
