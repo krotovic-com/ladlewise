@@ -13,8 +13,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except sign-in, invitation links, API routes, Next internals and static files.
+  // Everything except sign-in, invitation links, the offline page, PWA files, API routes, Next internals and static files.
   matcher: [
-    "/((?!sign-in|invite|api|_next/static|_next/image|brand|icons|favicon.ico).*)",
+    "/((?!sign-in|invite|offline|api|_next/static|_next/image|brand|icons|pwa|sw.js|manifest.webmanifest|favicon.ico).*)",
   ],
 };

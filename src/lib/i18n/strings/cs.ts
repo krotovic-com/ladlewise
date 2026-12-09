@@ -145,6 +145,16 @@ export const cs = {
     "Tahle pozvánka už neplatí. Požádejte o novou toho, kdo vás pozval.",
   "ui.invite.failed": "Přijetí se nepovedlo. Zkuste to znovu.",
 
+  // Offline (PWA)
+  "ui.offline.banner":
+    "Jste offline. Vidíte uložená data, změny ani AI teď nefungují.",
+  "ui.offline.title": "Jste offline",
+  "ui.offline.body":
+    "Tuhle stránku nemáme uloženou. Offline si můžete prohlédnout zásoby, nákupní seznam a recepty, které jste otevřeli.",
+  "ui.offline.inventory": "Zásoby",
+  "ui.offline.shopping": "Nákupní seznam",
+  "ui.offline.retry": "Zkusit znovu",
+
   // Taste profile (Figma 20)
   "ui.settings.taste.title": "Chuťový profil",
   "ui.settings.taste.servings_one": "{count} porce",
