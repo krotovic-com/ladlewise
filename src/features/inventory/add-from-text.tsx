@@ -87,7 +87,7 @@ export function AddFromText({
         backHref="/inventory"
       />
       <form
-        className="flex flex-1 flex-col gap-3 px-5 pt-2 pb-8"
+        className="flex flex-1 flex-col gap-3 px-5 pt-2 pb-8 md:px-7 xl:px-10"
         onSubmit={(event) => {
           event.preventDefault();
           setFailed(false);

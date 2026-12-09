@@ -26,7 +26,7 @@ async function Import({ searchParams }: PageProps<"/recipes/import">) {
   return (
     <>
       <ImportHeader strings={strings} />
-      <div className="px-5 pt-2 pb-3.5">
+      <div className="px-5 pt-2 pb-3.5 md:max-w-[808px] md:px-7 xl:max-w-[840px] xl:px-10">
         <ImportForm
           key={recipe?.id ?? "new"}
           strings={strings}

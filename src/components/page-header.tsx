@@ -22,7 +22,7 @@ export function PageHeader({
 }) {
   const icon = <Image src="/icons/back.svg" alt="" width={20} height={20} />;
   return (
-    <header className="flex min-h-14 items-center gap-3 px-5 py-2">
+    <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
       {onBack ? (
         <button
           type="button"
@@ -43,7 +43,9 @@ export function PageHeader({
         {eyebrow && (
           <p className="text-caption text-ink-muted font-medium">{eyebrow}</p>
         )}
-        <h1 className="font-display text-h1 font-bold">{title}</h1>
+        <h1 className="font-display text-h1 xl:text-display font-bold">
+          {title}
+        </h1>
       </div>
     </header>
   );

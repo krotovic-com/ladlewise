@@ -13,7 +13,7 @@ type ImportError = Extract<ImportOutcome, { ok: false }>["error"];
 /** Header and link field of the import screen (Figma frame 12). */
 export function ImportHeader({ strings }: { strings: ImportStrings }) {
   return (
-    <header className="flex min-h-14 items-center gap-3 px-5 py-2">
+    <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
       <Link
         href="/recipes/cookbook"
         aria-label={strings.close}
@@ -21,7 +21,9 @@ export function ImportHeader({ strings }: { strings: ImportStrings }) {
       >
         <MaskIcon name="x" size={20} />
       </Link>
-      <h1 className="font-display text-h1 flex-1 font-bold">{strings.title}</h1>
+      <h1 className="font-display text-h1 xl:text-display flex-1 font-bold">
+        {strings.title}
+      </h1>
     </header>
   );
 }

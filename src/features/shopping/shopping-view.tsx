@@ -66,10 +66,12 @@ export function ShoppingView({
 
   return (
     <>
-      <header className="flex min-h-14 items-center gap-3 px-5 py-2">
+      <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="text-caption text-ink-muted font-medium">{eyebrow}</p>
-          <h1 className="font-display text-h1 font-bold">{strings.title}</h1>
+          <h1 className="font-display text-h1 xl:text-display font-bold">
+            {strings.title}
+          </h1>
         </div>
         <button
           type="button"
@@ -81,8 +83,8 @@ export function ShoppingView({
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-2 pb-4">
-        <section className="bg-turmeric text-ink flex flex-col gap-3 rounded-2xl p-4">
+      <div className="flex flex-1 flex-col gap-3.5 px-5 pt-2 pb-4 md:flex-row md:items-start md:gap-6 md:px-7 md:pb-7 xl:gap-7 xl:px-10 xl:pb-8">
+        <section className="bg-turmeric text-ink flex flex-col gap-3 rounded-2xl p-4 md:order-last md:w-[300px] md:shrink-0 md:p-5 xl:w-[360px]">
           <div className="flex items-center gap-3">
             <span className="flex size-11 items-center justify-center rounded-xl bg-white">
               <MaskIcon name="receipt" size={22} />
@@ -99,66 +101,68 @@ export function ShoppingView({
           </Link>
         </section>
 
-        <AddItem strings={strings} onError={() => setError(true)} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3.5 md:gap-5">
+          <AddItem strings={strings} onError={() => setError(true)} />
 
-        {error && (
-          <p role="alert" className="text-small text-tomato">
-            {strings.failed}
-          </p>
-        )}
+          {error && (
+            <p role="alert" className="text-small text-tomato">
+              {strings.failed}
+            </p>
+          )}
 
-        {rows.length === 0 && (
-          <p className="text-small text-ink-muted">{strings.empty}</p>
-        )}
+          {rows.length === 0 && (
+            <p className="text-small text-ink-muted">{strings.empty}</p>
+          )}
 
-        {SECTIONS.map((source) => {
-          const section = rows.filter((r) => r.source === source);
-          if (section.length === 0) return null;
-          return (
-            <section
-              key={source}
-              aria-label={strings.sections[source]}
-              className="flex flex-col gap-3.5"
-            >
-              <h2 className="text-caption text-ink-muted font-medium uppercase">
-                {strings.sections[source]}
-              </h2>
-              <ul className="flex flex-col">
-                {section.map((row) => {
-                  const sub = detail(row, strings);
-                  return (
-                    <li
-                      key={row.id}
-                      className="border-line flex items-center gap-3 border-b py-3"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setEditing(row)}
-                        className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
+          {SECTIONS.map((source) => {
+            const section = rows.filter((r) => r.source === source);
+            if (section.length === 0) return null;
+            return (
+              <section
+                key={source}
+                aria-label={strings.sections[source]}
+                className="flex flex-col gap-3.5"
+              >
+                <h2 className="text-caption text-ink-muted font-medium uppercase">
+                  {strings.sections[source]}
+                </h2>
+                <ul className="flex flex-col">
+                  {section.map((row) => {
+                    const sub = detail(row, strings);
+                    return (
+                      <li
+                        key={row.id}
+                        className="border-line flex items-center gap-3 border-b py-3"
                       >
-                        <span
-                          className={`text-body ${row.bought ? "text-ink-muted line-through" : ""}`}
+                        <button
+                          type="button"
+                          onClick={() => setEditing(row)}
+                          className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
                         >
-                          {row.name}
-                        </span>
-                        {sub && (
-                          <span className="text-small text-ink-muted">
-                            {sub}
+                          <span
+                            className={`text-body ${row.bought ? "text-ink-muted line-through" : ""}`}
+                          >
+                            {row.name}
                           </span>
-                        )}
-                      </button>
-                      <CheckCircle
-                        checked={row.bought}
-                        label={`${strings.tick}: ${row.name}`}
-                        onChange={(bought) => toggle(row, bought)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
+                          {sub && (
+                            <span className="text-small text-ink-muted">
+                              {sub}
+                            </span>
+                          )}
+                        </button>
+                        <CheckCircle
+                          checked={row.bought}
+                          label={`${strings.tick}: ${row.name}`}
+                          onChange={(bought) => toggle(row, bought)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       </div>
 
       <BottomSheet

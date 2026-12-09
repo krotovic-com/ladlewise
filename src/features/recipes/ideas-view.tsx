@@ -85,10 +85,12 @@ export function IdeasView({
 
   return (
     <>
-      <header className="flex min-h-14 items-center gap-3 px-5 py-2">
+      <header className="flex min-h-14 items-center gap-3 px-5 py-2 md:px-7 md:pt-7 xl:px-10 xl:pt-8">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="text-caption text-ink-muted font-medium">{eyebrow}</p>
-          <h1 className="font-display text-h1 font-bold">{title}</h1>
+          <h1 className="font-display text-h1 xl:text-display font-bold">
+            {title}
+          </h1>
         </div>
         {ideas.length > 0 && (
           <button
@@ -107,7 +109,7 @@ export function IdeasView({
         )}
       </header>
       {nav}
-      <div className="flex flex-col gap-3.5 px-5 pt-3.5 pb-6">
+      <div className="flex flex-col gap-3.5 px-5 pt-3.5 pb-6 md:px-7 xl:px-10">
         <div
           role="group"
           aria-label={strings.filters}
@@ -146,7 +148,7 @@ export function IdeasView({
             {strings.working}
           </p>
         ) : ideas.length === 0 || dirty ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 md:max-w-[480px]">
             {ideas.length === 0 && (
               <p className="text-body text-ink-muted">{strings.empty}</p>
             )}
@@ -156,15 +158,19 @@ export function IdeasView({
           </div>
         ) : null}
 
-        {ideas.map((idea, index) => (
-          <RecipeCard
-            key={idea.id}
-            recipe={idea}
-            index={index}
-            lang={lang}
-            strings={strings.card}
-          />
-        ))}
+        {ideas.length > 0 && (
+          <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-4 xl:grid-cols-3 xl:gap-5">
+            {ideas.map((idea, index) => (
+              <RecipeCard
+                key={idea.id}
+                recipe={idea}
+                index={index}
+                lang={lang}
+                strings={strings.card}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

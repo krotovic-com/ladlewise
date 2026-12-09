@@ -64,3 +64,45 @@ test("opens an inventory item in a side panel", async ({ page }) => {
   await panel.getByRole("button", { name: "Zavřít" }).click();
   await expect(panel).toHaveCount(0);
 });
+
+test("shows recipes in a grid and the detail in columns", async ({ page }) => {
+  await signInWithEmailLink(page, viewer());
+  await page.goto("/recipes/cookbook");
+  const card = page.getByRole("link", { name: /Krémové kuřecí rizoto/ });
+  await expect(card).toBeVisible();
+  await shot(page, "cookbook");
+  await card.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Krémové kuřecí rizoto" }),
+  ).toBeVisible();
+  // Ingredients and steps sit side by side, not stacked.
+  const ingredients = await page
+    .getByRole("heading", { name: "Suroviny" })
+    .boundingBox();
+  const steps = await page
+    .getByRole("heading", { name: /^Postup/ })
+    .boundingBox();
+  if (test.info().project.name === "desktop") {
+    expect(steps!.x).toBeGreaterThan(ingredients!.x + 200);
+  } else {
+    expect(steps!.y).toBeGreaterThan(ingredients!.y);
+  }
+  // The start button is in the top bar, not a sticky footer.
+  await expect(page.getByRole("button", { name: "Začít vařit" })).toHaveCount(
+    1,
+  );
+  await shot(page, "recipe");
+});
+
+test("shows the shopping list next to the receipt scan", async ({ page }) => {
+  await signInWithEmailLink(page, viewer());
+  await page.goto("/shopping");
+  const add = await page
+    .getByRole("textbox", { name: "Přidat položku" })
+    .boundingBox();
+  const scan = await page
+    .getByRole("link", { name: "Vyfotit nákup" })
+    .boundingBox();
+  expect(scan!.x).toBeGreaterThan(add!.x + add!.width);
+  await shot(page, "shopping");
+});

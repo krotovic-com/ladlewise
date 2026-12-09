@@ -40,7 +40,7 @@ async function AiSettings() {
         backHref="/settings"
         backLabel={t("ui.common.back")}
       />
-      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4">
+      <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4 md:px-7 xl:px-10">
         <ApiKeyCard
           maskedKey={settings.keyHint ? maskKey(settings.keyHint) : null}
           verified={Boolean(settings.verifiedAt)}

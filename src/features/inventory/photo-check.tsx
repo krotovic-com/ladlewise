@@ -91,7 +91,7 @@ function Review({
         backHref="/inventory"
         backLabel={strings.backToInventory}
       />
-      <div className="flex flex-1 flex-col gap-4 px-5 pt-1 pb-4">
+      <div className="flex flex-1 flex-col gap-4 px-5 pt-1 pb-4 md:px-7 xl:px-10">
         {empty ? (
           <p className="text-body">{strings.nothing}</p>
         ) : (
@@ -157,7 +157,7 @@ function Review({
           </section>
         )}
       </div>
-      <footer className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+      <footer className="border-line sticky bottom-0 border-t bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] md:px-7 xl:px-10">
         {empty ? (
           <Button
             onClick={() => {

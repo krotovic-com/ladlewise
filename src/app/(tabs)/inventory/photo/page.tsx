@@ -28,7 +28,7 @@ async function Photo() {
           backLabel={t("ui.common.back")}
           backHref="/inventory"
         />
-        <div className="flex flex-col gap-3 px-5 pt-2">
+        <div className="flex flex-col gap-3 px-5 pt-2 md:px-7 xl:px-10">
           <p className="text-body">{t("ui.inventory.photo.no_key")}</p>
           <Link href="/settings/ai" className={buttonClass()}>
             {t("ui.inventory.photo.open_settings")}
