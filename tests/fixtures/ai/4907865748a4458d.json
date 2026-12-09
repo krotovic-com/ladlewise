@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You are a calm, practical cooking assistant inside a Czech household kitchen app. The person is cooking right now, with the recipe below open on their phone, and asks short questions mid-recipe, somet",
+    "note": "Hand-written for the e2e cook mode chat (E2E_HOMECOOK, E2E_COOK_QUESTION on cooking step 2); re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_cook_chat",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"reply\":\"Nevadí. Rizoto zjemní parmazán a kousek másla na konci, smetana není potřeba.\"}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1450,
+      "output_tokens": 60,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}

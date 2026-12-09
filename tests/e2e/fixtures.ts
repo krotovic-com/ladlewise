@@ -40,6 +40,100 @@ export const E2E_SHOPPING_LIST = [
   { name: "Olivový olej", source: "staple" },
 ] as const;
 
+/** Has one recipe with steps and a stocked inventory, for cook mode. */
+export const E2E_HOMECOOK = {
+  email: "e2e-homecook@example.com",
+  name: "Domácí kuchař",
+  household: "E2E vaření",
+};
+
+export const E2E_COOK_RECIPE = {
+  title: "Krémové kuřecí rizoto",
+  intro: "Rychlé rizoto z toho, co je doma.",
+  totalMinutes: 40,
+  difficulty: "easy",
+  servings: 2,
+  ingredients: [
+    {
+      name: "Kuřecí prsa",
+      amount: 300,
+      unit: "g",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+    {
+      name: "Rýže arborio",
+      amount: 160,
+      unit: "g",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+    {
+      name: "Cibule",
+      amount: 1,
+      unit: "pcs",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+    {
+      name: "Olivový olej",
+      amount: 2,
+      unit: "tbsp",
+      note: "",
+      optional: false,
+      staple: true,
+    },
+    {
+      name: "Parmazán",
+      amount: 40,
+      unit: "g",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+  ],
+  steps: [
+    { phase: "table", text: "Hluboká pánev", timerSeconds: null },
+    { phase: "table", text: "Prkénko a nůž", timerSeconds: null },
+    { phase: "prep", text: "Nakrájej cibuli nadrobno.", timerSeconds: null },
+    {
+      phase: "prep",
+      text: "Nakrájej kuřecí prsa na kostky.",
+      timerSeconds: null,
+    },
+    {
+      phase: "cook",
+      text: "Na oleji osmahni cibuli dosklovata.",
+      timerSeconds: null,
+    },
+    {
+      phase: "cook",
+      text: "Přidej kuře a opékej ho ze všech stran dozlatova.",
+      timerSeconds: 360,
+    },
+    {
+      phase: "cook",
+      text: "Přisyp rýži a vař ji doměkka, postupně podlévej vývarem.",
+      timerSeconds: 1080,
+    },
+    { phase: "cook", text: "Vmíchej parmazán a podávej.", timerSeconds: null },
+  ],
+} as const;
+
+/** The home cook's inventory. */
+export const E2E_HOMECOOK_PANTRY = [
+  { name: "Kuřecí prsa", quantity: "500 g", location: "fridge" },
+  { name: "Rýže arborio", quantity: "500 g", location: "pantry" },
+  { name: "Cibule", quantity: "3 ks", location: "pantry" },
+  { name: "Olivový olej", quantity: "skoro plná láhev", location: "pantry" },
+] as const;
+
+/** The question the cook mode test asks the AI (recorded answer). */
+export const E2E_COOK_QUESTION = "Nemám smetanu. Vadí to?";
+
 /** The chef's inventory; expiry is days from today. */
 export const E2E_CHEF_PANTRY = [
   { name: "Kuřecí prsa", quantity: "cca 500 g", location: "fridge", days: 1 },
