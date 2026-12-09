@@ -50,6 +50,8 @@ export default defineConfig({
       UPLOADS_DIR: path.resolve(".data/e2e-uploads"),
       // Several tests sign in within seconds; the limit allows 3 per 10 s.
       AUTH_RATE_LIMIT: "off",
+      // The import test reads a page served on 127.0.0.1.
+      RECIPE_IMPORT_ALLOW_PRIVATE: "1",
     },
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,

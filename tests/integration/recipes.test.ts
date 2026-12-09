@@ -3,8 +3,12 @@ import type { BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages/mess
 import { eq, like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { addItems } from "@/features/inventory/server/items";
+import { PageError } from "@/features/recipes/server/fetch-page";
 import {
+  ImportError,
+  importRecipe,
   suggestRecipes,
+  tweakRecipe,
   writeRecipeSteps,
 } from "@/features/recipes/server/generate";
 import {
@@ -20,6 +24,8 @@ import { saveApiKey } from "@/lib/ai/settings";
 import type { ClaudeRequest, ClaudeTransport } from "@/lib/ai/transport";
 import { seedOwner } from "@/lib/auth/seed-owner";
 import * as s from "@/lib/db/schema";
+import { E2E_RECIPE_URL } from "../e2e/fixtures";
+import { servePages } from "../e2e/global-setup";
 import { connectTestDb } from "./test-db";
 
 const { db, pool } = connectTestDb();
@@ -226,5 +232,126 @@ describe("recipe ideas", () => {
         onShoppingList: true,
       },
     );
+  });
+});
+
+const fullRecipe = (servings: number, beef: number) => ({
+  title: "Svíčková na smetaně",
+  intro: "Klasika.",
+  totalMinutes: 180,
+  difficulty: "medium",
+  servings,
+  ingredients: [
+    {
+      name: "Hovězí zadní",
+      amount: beef,
+      unit: "g",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+    {
+      name: "Kuřecí prsa",
+      amount: 100,
+      unit: "g",
+      note: "",
+      optional: false,
+      staple: false,
+    },
+  ],
+  equipment: ["Pekáč"],
+  prep: [{ text: "Osol maso." }],
+  cook: [{ text: "Duš.", timerMinutes: 120 }],
+});
+
+describe("recipe import", () => {
+  it("reads a page into an unsaved recipe with steps", async () => {
+    const pages = await servePages();
+    try {
+      const { t, sent } = transport([{ found: true, ...fullRecipe(4, 800) }]);
+      await saveApiKey(db, scope.householdId, "sk-ant-api03-chef-0000-aaaa", {
+        transport: t,
+        encryptionKey,
+      });
+      const id = await importRecipe(deps(t), scope, E2E_RECIPE_URL, {
+        allowPrivate: true,
+      });
+      const content = String(sent[0]!.messages[0]!.content);
+      expect(content).toContain(`Page: ${E2E_RECIPE_URL}`);
+      expect(content).toContain("800 g hovězí zadní");
+
+      const recipe = await getRecipe(db, scope.householdId, "cs", id);
+      expect(recipe).toMatchObject({
+        title: "Svíčková na smetaně",
+        saved: false,
+        source: "url",
+        sourceUrl: E2E_RECIPE_URL,
+        servings: 4,
+      });
+      expect(recipe!.steps.map((step) => step.phase)).toEqual([
+        "table",
+        "prep",
+        "cook",
+      ]);
+      // Not an idea, not in the cookbook until saved.
+      expect(await listIdeas(db, scope.householdId, "cs")).toEqual([]);
+      expect(await listCookbook(db, scope.householdId, "cs")).toEqual([]);
+
+      const { t: none } = transport([{ found: false, ...fullRecipe(1, 0) }]);
+      await expect(
+        importRecipe(deps(none), scope, E2E_RECIPE_URL, { allowPrivate: true }),
+      ).rejects.toBeInstanceOf(ImportError);
+    } finally {
+      pages.close();
+    }
+  });
+
+  it("refuses local addresses unless allowed", async () => {
+    const { t, sent } = transport([]);
+    await expect(
+      importRecipe(deps(t), scope, "http://127.0.0.1:1/recept"),
+    ).rejects.toMatchObject({ code: "blocked" });
+    await expect(
+      importRecipe(deps(t), scope, "ftp://example.com/x"),
+    ).rejects.toBeInstanceOf(PageError);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe("recipe tweaks", () => {
+  it("rewrites the recipe in place and keeps its rating", async () => {
+    const pages = await servePages();
+    try {
+      const { t, sent } = transport([
+        { found: true, ...fullRecipe(4, 800) },
+        fullRecipe(2, 400),
+      ]);
+      await saveApiKey(db, scope.householdId, "sk-ant-api03-chef-0000-aaaa", {
+        transport: t,
+        encryptionKey,
+      });
+      const id = await importRecipe(deps(t), scope, E2E_RECIPE_URL, {
+        allowPrivate: true,
+      });
+      await setRating(db, scope.householdId, id, 4);
+      await tweakRecipe(deps(t), scope, id, "na 2 porce");
+      expect(String(sent[1]!.messages[0]!.content)).toContain(
+        "Request: na 2 porce",
+      );
+
+      const recipe = await getRecipe(db, scope.householdId, "cs", id);
+      expect(recipe).toMatchObject({ servings: 2, rating: 4, saved: true });
+      expect(recipe!.ingredients[0]).toMatchObject({
+        name: "Hovězí zadní",
+        amount: 400,
+      });
+      expect(recipe!.ingredients[1]).toMatchObject({ have: true });
+      expect(recipe!.steps).toHaveLength(3);
+      expect(await listCookbook(db, scope.householdId, "cs")).toMatchObject([
+        { id, tweak: "na 2 porce" },
+      ]);
+    } finally {
+      pages.close();
+    }
   });
 });

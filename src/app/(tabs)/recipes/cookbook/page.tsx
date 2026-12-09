@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
+import Link from "next/link";
+import { MaskIcon } from "@/components/ui/mask-icon";
 import { CookbookView } from "@/features/recipes/cookbook-view";
 import { RecipesNav } from "@/features/recipes/recipes-nav";
 import { listCookbook } from "@/features/recipes/server/recipes";
@@ -14,7 +15,18 @@ async function Cookbook() {
   const recipes = await listCookbook(getDb(), user.householdId!, lang);
   return (
     <>
-      <PageHeader title={t("ui.recipes.title")} />
+      <header className="flex min-h-14 items-center gap-3 px-5 py-2">
+        <h1 className="font-display text-h1 flex-1 font-bold">
+          {t("ui.recipes.title")}
+        </h1>
+        <Link
+          href="/recipes/import"
+          aria-label={t("ui.recipes.cookbook.import")}
+          className="bg-cream flex rounded-full p-2.5"
+        >
+          <MaskIcon name="plus" size={20} />
+        </Link>
+      </header>
       <RecipesNav
         active="cookbook"
         label={t("ui.recipes.tabs_label")}

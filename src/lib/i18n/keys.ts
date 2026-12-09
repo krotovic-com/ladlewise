@@ -10,6 +10,8 @@ export const textKeys = {
     `recipe.${recipeId}.step.${position}`,
   recipeIngredientNote: (recipeId: string, position: number) =>
     `recipe.${recipeId}.ingredient.${position}.note`,
+  /** What the person asked the AI to change, e.g. "bez lepku". */
+  recipeTweak: (recipeId: string) => `recipe.${recipeId}.tweak`,
   /** Prefix for LIKE queries over every text of a recipe. */
   recipePrefix: (recipeId: string) => `recipe.${recipeId}.`,
 } as const;

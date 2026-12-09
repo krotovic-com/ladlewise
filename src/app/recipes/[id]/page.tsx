@@ -16,6 +16,8 @@ async function Recipe({ params }: PageProps<"/recipes/[id]">) {
   if (!recipe) notFound();
   return (
     <RecipeDetail
+      // An AI tweak can change the base servings: start the stepper again.
+      key={recipe.servings}
       recipe={recipe}
       backHref={recipe.saved ? "/recipes/cookbook" : "/recipes"}
       lang={lang}

@@ -1,0 +1,27 @@
+{
+  "summary": {
+    "model": "claude-sonnet-5-5",
+    "system": "You read a recipe from a web page and rewrite it for a Czech household kitchen app.\n\nRules:\n- Set found to false, with empty fields, when the page holds no recipe.\n- Stay faithful to the original dish",
+    "note": "Hand-written for the e2e recipe import test; re-record with AI_MODE=record."
+  },
+  "response": {
+    "id": "msg_e2e_recipe_import",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"found\":true,\"title\":\"Svíčková na smetaně\",\"intro\":\"Klasická česká svíčková s houskovým knedlíkem.\",\"totalMinutes\":180,\"difficulty\":\"medium\",\"servings\":4,\"ingredients\":[{\"name\":\"Hovězí zadní\",\"amount\":800,\"unit\":\"g\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Kořenová zelenina\",\"amount\":400,\"unit\":\"g\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Cibule\",\"amount\":1,\"unit\":\"pcs\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Smetana ke šlehání\",\"amount\":250,\"unit\":\"ml\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Houskový knedlík\",\"amount\":1,\"unit\":\"pcs\",\"note\":\"\",\"optional\":false,\"staple\":false},{\"name\":\"Sůl\",\"amount\":null,\"unit\":\"to_taste\",\"note\":\"\",\"optional\":false,\"staple\":true}],\"equipment\":[\"Pekáč\",\"Prkénko a nůž\",\"Tyčový mixér\"],\"prep\":[{\"text\":\"Nakrájej kořenovou zeleninu a cibuli na kostky.\"},{\"text\":\"Maso osol (800 g).\"}],\"cook\":[{\"text\":\"Maso ze všech stran opeč a vyndej.\",\"timerMinutes\":null},{\"text\":\"Opeč zeleninu s cibulí, vrať maso, podlij vodou a přikryté duš.\",\"timerMinutes\":120},{\"text\":\"Omáčku rozmixuj, vmíchej smetanu a prohřej. Podávej s knedlíkem.\",\"timerMinutes\":null}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 1600,
+      "output_tokens": 900,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
