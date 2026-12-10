@@ -318,6 +318,7 @@ export function PhotoCheck({
       message={message}
       galleryLabel={strings.gallery}
       drop={strings.drop}
+      lens={strings.lens}
       shutterLabel={strings.shutter}
       busy={status.kind === "uploading" || status.kind === "working"}
       onPhotos={(photos) => void upload(photos)}

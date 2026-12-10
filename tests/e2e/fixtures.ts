@@ -10,10 +10,16 @@ export const E2E_OWNER = {
 };
 
 /**
- * Look at the tablet and desktop layouts (responsive.spec.ts), one account
- * per project so the two can sign in at the same time. Seeded like the chef.
+ * Look at the tablet and desktop layouts (responsive.spec.ts) and the phone
+ * camera (camera.spec.ts), one account per project so they can sign in at
+ * the same time. Seeded like the chef.
  */
 export const E2E_VIEWERS = {
+  phone: {
+    email: "e2e-phone@example.com",
+    name: "Telefon Kuchař",
+    household: "E2E telefon",
+  },
   tablet: {
     email: "e2e-tablet@example.com",
     name: "Tablet Kuchař",
