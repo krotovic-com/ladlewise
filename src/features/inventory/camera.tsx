@@ -4,6 +4,15 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MaskIcon } from "@/components/ui/mask-icon";
 import { DESKTOP, useMediaQuery } from "@/components/ui/use-media-query";
+import {
+  backLenses,
+  formatZoom,
+  type Lens,
+  lensNames,
+  preferredLens,
+  type ZoomRange,
+  zoomPresets,
+} from "./camera-lens";
 import { captureFrame, prepareFile } from "./photo-image";
 
 export type CameraState = "starting" | "on" | "off";
@@ -12,12 +21,92 @@ export type UploadKind =
 
 const glass = "bg-white/18 text-white";
 
-/** Starts the back camera into `videoRef` while `active` is true. */
+/** The person's last lens and zoom, so the camera opens the same next time. */
+const SAVED_KEY = "ladlewise.camera";
+type SavedCamera = { deviceId: string; zoom?: number };
+
+function readSaved(): SavedCamera | undefined {
+  try {
+    const value = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null");
+    return typeof value?.deviceId === "string" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function save(value: SavedCamera) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify(value));
+  } catch {
+    // Private mode or storage full: the choice lasts until the page closes.
+  }
+}
+
+// `zoom` is missing from TypeScript's DOM types.
+type ZoomCapabilities = { zoom?: ZoomRange };
+type ZoomSettings = { zoom?: number };
+
+function applyZoom(track: MediaStreamTrack, zoom: number): Promise<void> {
+  return track.applyConstraints({
+    advanced: [{ zoom } as MediaTrackConstraintSet],
+  });
+}
+
+/** Opens one camera; asks for zoom control where the browser offers it. */
+async function openCamera(deviceId?: string): Promise<MediaStream> {
+  const video: MediaTrackConstraints = {
+    ...(deviceId
+      ? { deviceId: { exact: deviceId } }
+      : { facingMode: "environment" }),
+    width: { ideal: 1920 },
+    height: { ideal: 1440 },
+  };
+  try {
+    // Chrome only reports the zoom range when it was asked for.
+    return await navigator.mediaDevices.getUserMedia({
+      video: { ...video, zoom: true } as MediaTrackConstraints,
+      audio: false,
+    });
+  } catch (error) {
+    if ((error as Error).name === "NotAllowedError") throw error;
+    return navigator.mediaDevices.getUserMedia({ video, audio: false });
+  }
+}
+
+function stopStream(stream: MediaStream | undefined) {
+  stream?.getTracks().forEach((track) => track.stop());
+}
+
+export type CameraZoom = { presets: number[]; value: number };
+
+export type Camera = {
+  state: CameraState;
+  /** Back cameras to choose from; empty or one when there is no choice. */
+  lenses: Lens[];
+  lensId?: string;
+  selectLens: (deviceId: string) => void;
+  /** Zoom steps, when the open camera can zoom. */
+  zoom?: CameraZoom;
+  setZoom: (zoom: number) => void;
+};
+
+/**
+ * Starts the back camera into `videoRef` while `active` is true. Opens the
+ * lens and zoom the person picked last time, else the main wide lens (some
+ * phones otherwise open the telephoto one).
+ */
 export function useCamera(
   videoRef: RefObject<HTMLVideoElement | null>,
   active: boolean,
-): CameraState {
-  const [camera, setCamera] = useState<CameraState>("starting");
+): Camera {
+  const [state, setState] = useState<CameraState>("starting");
+  const [lenses, setLenses] = useState<Lens[]>([]);
+  const [lensId, setLensId] = useState<string>();
+  const [zoom, setZoomState] = useState<CameraZoom>();
+  // The lens the person tapped; reopens the camera.
+  const [requested, setRequested] = useState<string>();
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+
   useEffect(() => {
     if (!active) return;
     let stream: MediaStream | undefined;
@@ -25,29 +114,92 @@ export function useCamera(
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error();
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "environment",
-            width: { ideal: 1920 },
-            height: { ideal: 1440 },
-          },
-          audio: false,
-        });
-        if (cancelled) return;
+        const saved = readSaved();
+        let wanted = requested ?? saved?.deviceId;
+        if (wanted) {
+          stream = await openCamera(wanted).catch(() => undefined);
+          if (!stream) wanted = undefined;
+        }
+        stream ??= await openCamera();
+        if (cancelled) return stopStream(stream);
+        const found = backLenses(
+          await navigator.mediaDevices.enumerateDevices(),
+        );
+        let track = stream.getVideoTracks()[0];
+        const preferred = preferredLens(found);
+        if (
+          !wanted &&
+          preferred &&
+          preferred.deviceId !== track.getSettings().deviceId
+        ) {
+          const better = await openCamera(preferred.deviceId).catch(
+            () => undefined,
+          );
+          if (better) {
+            stopStream(stream);
+            stream = better;
+            track = stream.getVideoTracks()[0];
+          }
+        }
+        if (cancelled) return stopStream(stream);
+
+        const current = track.getSettings().deviceId;
+        const range = (track.getCapabilities?.() as ZoomCapabilities)?.zoom;
+        const presets = range ? zoomPresets(range) : [];
+        let value = (track.getSettings() as ZoomSettings).zoom ?? presets[0];
+        const savedZoom =
+          !requested && saved?.deviceId === current ? saved?.zoom : undefined;
+        if (
+          range &&
+          savedZoom != null &&
+          savedZoom >= range.min &&
+          savedZoom <= range.max
+        ) {
+          await applyZoom(track, savedZoom)
+            .then(() => (value = savedZoom))
+            .catch(() => undefined);
+        }
+        trackRef.current = track;
+        setLenses(found);
+        setLensId(current);
+        setZoomState(presets.length > 1 ? { presets, value } : undefined);
+
         const video = videoRef.current!;
         video.srcObject = stream;
         await video.play();
-        setCamera("on");
+        if (!cancelled) setState("on");
       } catch {
-        if (!cancelled) setCamera("off");
+        if (!cancelled) setState("off");
       }
     })();
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
+      trackRef.current = null;
+      stopStream(stream);
     };
-  }, [active, videoRef]);
-  return camera;
+  }, [active, videoRef, requested]);
+
+  return {
+    state,
+    lenses,
+    lensId,
+    selectLens: (deviceId) => {
+      if (deviceId === lensId) return;
+      save({ deviceId });
+      setRequested(deviceId);
+    },
+    zoom,
+    setZoom: (value) => {
+      const track = trackRef.current;
+      if (!track || !lensId) return;
+      applyZoom(track, value)
+        .then(() => {
+          setZoomState((z) => (z ? { ...z, value } : z));
+          save({ deviceId: lensId, zoom: value });
+        })
+        .catch(() => undefined);
+    },
+  };
 }
 
 /** Uploads one photo with POST /api/uploads and returns its id. */
@@ -65,6 +217,90 @@ export async function uploadPhoto(
 }
 
 export type DropStrings = { title: string; hint: string };
+
+export type LensStrings = {
+  lang: string;
+  lens: string;
+  zoom: string;
+  kinds: { ultra: string; main: string; tele: string; multi: string };
+};
+
+function Chips<T extends string | number>({
+  label,
+  options,
+  value,
+  onSelect,
+}: {
+  label: string;
+  options: { value: T; text: string; title?: string }[];
+  value: T | undefined;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="bg-ink/70 text-caption flex gap-1 rounded-full p-1 font-bold"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={option.value === value}
+          title={option.title}
+          onClick={() => onSelect(option.value)}
+          className={`flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 ${
+            option.value === value ? "text-ink bg-turmeric" : "text-white"
+          }`}
+        >
+          {option.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Lens and zoom buttons over the viewfinder, like a phone's camera app. */
+function LensControls({
+  camera,
+  strings,
+}: {
+  camera: Camera;
+  strings: LensStrings;
+}) {
+  if (camera.state !== "on") return null;
+  const choose = camera.lenses.length > 1;
+  if (!choose && !camera.zoom) return null;
+  const names = lensNames(camera.lenses, strings.kinds);
+  return (
+    <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-2">
+      {choose && (
+        <Chips
+          label={strings.lens}
+          options={camera.lenses.map((lens, index) => ({
+            value: lens.deviceId,
+            text: names[index],
+            title: lens.label,
+          }))}
+          value={camera.lensId}
+          onSelect={camera.selectLens}
+        />
+      )}
+      {camera.zoom && (
+        <Chips
+          label={strings.zoom}
+          options={camera.zoom.presets.map((zoom) => ({
+            value: zoom,
+            text: formatZoom(zoom, strings.lang),
+          }))}
+          value={camera.zoom.value}
+          onSelect={camera.setZoom}
+        />
+      )}
+    </div>
+  );
+}
 
 /**
  * The dark camera screen (Figma frame 03): close button, an optional
@@ -90,6 +326,7 @@ export function CameraScreen({
   onDone,
   footer,
   drop,
+  lens,
 }: {
   title: string;
   closeLabel: string;
@@ -107,6 +344,7 @@ export function CameraScreen({
   onDone: () => void;
   footer?: React.ReactNode;
   drop?: DropStrings;
+  lens: LensStrings;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -230,14 +468,15 @@ export function CameraScreen({
             ref={videoRef}
             muted
             playsInline
-            className={`h-full w-full object-cover ${camera === "on" ? "" : "hidden"}`}
+            className={`h-full w-full object-cover ${camera.state === "on" ? "" : "hidden"}`}
           />
+          <LensControls camera={camera} strings={lens} />
           <p
             role="status"
             className="bg-ink/85 text-small absolute inset-x-4 bottom-4 flex items-center gap-2 rounded-2xl px-4 py-2.5"
           >
             <MaskIcon name="sparkle" size={18} />
-            <span className="flex-1">{message(camera)}</span>
+            <span className="flex-1">{message(camera.state)}</span>
           </p>
         </div>
 
@@ -254,7 +493,7 @@ export function CameraScreen({
           <button
             type="button"
             aria-label={shutterLabel}
-            disabled={camera !== "on" || busy}
+            disabled={camera.state !== "on" || busy}
             onClick={() => onPhotos([captureFrame(videoRef.current!)])}
             className="flex size-[76px] items-center justify-center justify-self-center rounded-full border-4 border-white disabled:opacity-50 md:self-center"
           >

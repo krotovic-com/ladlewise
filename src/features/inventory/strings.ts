@@ -1,5 +1,6 @@
 import "server-only";
 
+import { currentLang } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/store";
 import type { ExpiryStrings } from "./expiry";
 
@@ -51,6 +52,21 @@ export function itemSheetStrings(t: Translator) {
 }
 export type ItemSheetStrings = ReturnType<typeof itemSheetStrings>;
 export type LocationStrings = ReturnType<typeof locationStrings>;
+
+/** Lens and zoom buttons on the camera screen. */
+export function lensStrings(t: Translator) {
+  return {
+    lang: currentLang(),
+    lens: t("ui.camera.lens"),
+    zoom: t("ui.camera.zoom"),
+    kinds: {
+      ultra: t("ui.camera.lens.ultra"),
+      main: t("ui.camera.lens.main"),
+      tele: t("ui.camera.lens.tele"),
+      multi: t("ui.camera.lens.multi"),
+    },
+  };
+}
 
 /** The drag-and-drop area that replaces the camera on desktops. */
 export function dropStrings(t: Translator) {
@@ -136,6 +152,7 @@ export function photoStrings(t: Translator) {
     },
     gallery: t("ui.inventory.photo.gallery"),
     drop: dropStrings(t),
+    lens: lensStrings(t),
     shutter: t("ui.inventory.photo.shutter"),
     done: t("ui.inventory.photo.done"),
     typeInstead: t("ui.inventory.photo.type_instead"),
@@ -172,6 +189,7 @@ export function checkStrings(t: Translator) {
     placeLabel: t("ui.inventory.check.place_label"),
     gallery: photo.gallery,
     drop: photo.drop,
+    lens: photo.lens,
     shutter: photo.shutter,
     done: photo.done,
     aim: t("ui.inventory.check.aim"),

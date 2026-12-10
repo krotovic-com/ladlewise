@@ -180,6 +180,7 @@ export function PhotoCapture({
       message={message}
       galleryLabel={strings.gallery}
       drop={strings.drop}
+      lens={strings.lens}
       shutterLabel={strings.shutter}
       busy={working}
       onPhotos={(photos) => void recognize(photos)}

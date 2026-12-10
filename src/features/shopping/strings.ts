@@ -1,6 +1,10 @@
 import "server-only";
 
-import { dropStrings, locationStrings } from "@/features/inventory/strings";
+import {
+  dropStrings,
+  lensStrings,
+  locationStrings,
+} from "@/features/inventory/strings";
 import type { Translator } from "@/lib/i18n/store";
 
 export function shoppingStrings(t: Translator) {
@@ -45,6 +49,7 @@ export function scanStrings(t: Translator) {
     close: t("ui.inventory.photo.close"),
     gallery: t("ui.inventory.photo.gallery"),
     drop: dropStrings(t),
+    lens: lensStrings(t),
     shutter: t("ui.inventory.photo.shutter"),
     done: t("ui.inventory.photo.done"),
     aim: t("ui.shopping.camera.aim"),

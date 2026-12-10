@@ -358,6 +358,12 @@ export const cs = {
   "ui.camera.drop_title": "Přetáhněte fotky sem",
   "ui.camera.drop_hint":
     "Nebo je vyberte z počítače. Můžete přidat víc fotek najednou, AI je projde všechny.",
+  "ui.camera.lens": "Objektiv",
+  "ui.camera.zoom": "Přiblížení",
+  "ui.camera.lens.ultra": "0,5×",
+  "ui.camera.lens.main": "1×",
+  "ui.camera.lens.tele": "Tele",
+  "ui.camera.lens.multi": "Auto",
   "ui.inventory.photo.shutter": "Vyfotit",
   "ui.inventory.photo.done": "Hotovo",
   "ui.inventory.photo.type_instead": "Napsat ručně",
