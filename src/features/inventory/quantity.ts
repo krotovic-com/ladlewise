@@ -18,3 +18,25 @@ export function stepQuantity(
     quantity.slice(match.index + match[0].length)
   );
 }
+
+const AMOUNT = /^(.*?)(\d+(?:[.,]\d+)?)\s*(\S*)\s*$/;
+
+/**
+ * Adds a newly found quantity to what is at home: "asi 1 l" + "asi 1 l" →
+ * "asi 2 l", "6 ks" + "4 ks" → "10 ks". Different units or words are joined:
+ * "půlka" + "1 l" → "půlka + 1 l".
+ */
+export function addQuantities(have: string, found: string): string {
+  const a = have.trim();
+  const b = found.trim();
+  if (!a) return b;
+  if (!b) return a;
+  const x = AMOUNT.exec(a);
+  const y = AMOUNT.exec(b);
+  if (x && y && x[3].toLowerCase() === y[3].toLowerCase()) {
+    const sum = Number(x[2].replace(",", ".")) + Number(y[2].replace(",", "."));
+    const text = String(Math.round(sum * 10) / 10).replace(".", ",");
+    return `${x[1]}${text}${x[3] ? ` ${x[3]}` : ""}`;
+  }
+  return `${a} + ${b}`;
+}

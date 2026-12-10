@@ -2,44 +2,53 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { pluralCategory } from "@/lib/i18n/format";
+import { useRef, useState } from "react";
+import { MaskIcon } from "@/components/ui/mask-icon";
 import {
-  addPhotoItemsAction,
+  addScanRoundAction,
   discardPhotosAction,
   draftFromPhotosAction,
+  matchInventoryAction,
+  undoScanRoundAction,
 } from "./actions";
 import { CameraScreen, uploadPhoto } from "./camera";
-import { DraftReview } from "./draft-review";
 import type { ExpiryStrings } from "./expiry";
+import type { Merge } from "./review-items";
+import {
+  ApproveView,
+  plural,
+  type RoundPhoto,
+  type RoundStatus,
+  RoundView,
+} from "./scan-round";
+import type { InventoryMatch } from "./server/items";
 import type { DraftItem } from "./server/parse";
 import type { LocationStrings, PhotoStrings } from "./strings";
 
 type Mode = "fridge" | "receipt";
-type Status =
-  | { kind: "idle" }
-  | { kind: "working" }
-  | {
-      kind: "error";
-      reason: "failed" | "too_large" | "budget_exceeded" | "nothing";
-    };
+type View = "camera" | "round" | "approve";
 
-/** Adds items the person does not have yet; keeps the first of duplicates. */
-function merge(current: DraftItem[], found: DraftItem[]): DraftItem[] {
-  const seen = new Set(current.map((i) => i.name.toLocaleLowerCase("cs")));
-  const added = found.filter((item) => {
-    const key = item.name.toLocaleLowerCase("cs");
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return [...current, ...added];
-}
+/** Photos of one round are recognized together, so keep it small. */
+const MAX_PHOTOS = 6;
+
+type Round = {
+  number: number;
+  photos: RoundPhoto[];
+  items: DraftItem[];
+  status: RoundStatus;
+};
+
+type Saved = {
+  count: number;
+  undo: { added: string[]; restored: Merge[] };
+};
 
 /**
- * Photo entry (Figma frame 03): take one or more photos of the fridge, a
- * shelf or a receipt; each is recognized as soon as it is taken. "Hotovo"
- * opens the review screen.
+ * Photo entry in rounds (Figma 22–27). Each round: photograph a few items,
+ * the AI recognizes them from all the round's photos together (add more
+ * photos to help it), then approve. Items already at home are offered as
+ * "add to what you have". After approval the camera is ready for the next
+ * round, with a running count; "Hotovo" goes back to the inventory.
  */
 export function PhotoCapture({
   today,
@@ -54,100 +63,239 @@ export function PhotoCapture({
   locations: LocationStrings;
   expiry: ExpiryStrings;
 }) {
+  const s = strings.scan;
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("fridge");
-  const [uploadIds, setUploadIds] = useState<string[]>([]);
-  const [items, setItems] = useState<DraftItem[]>([]);
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [reviewing, setReviewing] = useState(false);
+  const [view, setView] = useState<View>("camera");
+  const [round, setRound] = useState<Round | null>(null);
+  const [nextRound, setNextRound] = useState(1);
+  const [uploading, setUploading] = useState(false);
+  const [continuing, setContinuing] = useState(false);
+  const [matches, setMatches] = useState<(InventoryMatch | null)[]>();
+  const [total, setTotal] = useState(0);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  // The latest recognition; older answers are dropped.
+  const request = useRef(0);
+  // Photos of the open round, for code that runs after awaits.
+  const photosRef = useRef<RoundPhoto[]>([]);
 
-  async function recognize(blobs: Promise<Blob>[]) {
-    setStatus({ kind: "working" });
+  const errorMessage = (reason: string) =>
+    ({
+      too_large: strings.tooLarge,
+      budget_exceeded: strings.budgetExceeded,
+      nothing: strings.nothing,
+    })[reason] ?? strings.failed;
+
+  function updateRound(changes: Partial<Round>) {
+    setRound((r) => (r ? { ...r, ...changes } : r));
+  }
+
+  async function recognize(ids: string[]) {
+    const seq = ++request.current;
+    updateRound({ status: { kind: "working" } });
     try {
-      for (const pending of blobs) {
-        const id = await uploadPhoto(await pending, mode);
-        setUploadIds((ids) => [...ids, id]);
-        const result = await draftFromPhotosAction([id], mode);
-        if (result.reason === "budget_exceeded") {
-          setStatus({ kind: "error", reason: "budget_exceeded" });
-          return;
-        }
-        if (result.mode !== "ai") throw new Error("failed");
-        if (result.items.length === 0) {
-          setStatus({ kind: "error", reason: "nothing" });
-          return;
-        }
-        setItems((current) => merge(current, result.items));
+      const result = await draftFromPhotosAction(ids, mode);
+      if (seq !== request.current) return;
+      if (result.mode !== "ai") {
+        updateRound({
+          status: { kind: "error", message: errorMessage(result.reason ?? "") },
+        });
+      } else if (result.items.length === 0) {
+        updateRound({
+          items: [],
+          status: { kind: "error", message: strings.nothing },
+        });
+      } else {
+        updateRound({ items: result.items, status: { kind: "ready" } });
       }
-      setStatus({ kind: "idle" });
-    } catch (error) {
-      setStatus({
-        kind: "error",
-        reason:
+    } catch {
+      if (seq === request.current) {
+        updateRound({ status: { kind: "error", message: strings.failed } });
+      }
+    }
+  }
+
+  async function addPhotos(blobs: Promise<Blob>[]) {
+    setSaved(null);
+    if (!round) {
+      photosRef.current = [];
+      setRound({
+        number: nextRound,
+        photos: [],
+        items: [],
+        status: { kind: "working" },
+      });
+    } else {
+      updateRound({ status: { kind: "working" } });
+    }
+    setView("round");
+    setUploading(true);
+    let failure: string | undefined;
+    for (const pending of blobs) {
+      if (photosRef.current.length >= MAX_PHOTOS) break;
+      try {
+        const blob = await pending;
+        const id = await uploadPhoto(blob, mode);
+        photosRef.current = [
+          ...photosRef.current,
+          { id, url: URL.createObjectURL(blob) },
+        ];
+        updateRound({ photos: photosRef.current });
+      } catch (error) {
+        failure =
           error instanceof Error && error.message === "too_large"
             ? "too_large"
-            : "failed",
+            : "failed";
+      }
+    }
+    setUploading(false);
+    if (photosRef.current.length === 0 || failure) {
+      updateRound({
+        status: { kind: "error", message: errorMessage(failure ?? "failed") },
       });
+      if (photosRef.current.length === 0) return;
+    }
+    await recognize(photosRef.current.map((p) => p.id));
+  }
+
+  /** Ends the open round: its photos are deleted unless it was saved. */
+  function endRound(discard: boolean) {
+    request.current++;
+    const photos = photosRef.current;
+    if (discard && photos.length > 0) {
+      void discardPhotosAction(photos.map((p) => p.id));
+    }
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    photosRef.current = [];
+    setRound(null);
+    setMatches(undefined);
+    setView("camera");
+  }
+
+  async function approve() {
+    if (!round) return;
+    setContinuing(true);
+    try {
+      setMatches(
+        await matchInventoryAction(
+          round.items.map(({ name, location }) => ({ name, location })),
+        ),
+      );
+    } catch {
+      // Without matches every item is simply new.
+      setMatches(undefined);
+    }
+    setContinuing(false);
+    setView("approve");
+  }
+
+  async function save(items: DraftItem[], merges: Merge[]) {
+    const undo = await addScanRoundAction(
+      items,
+      merges,
+      photosRef.current.map((p) => p.id),
+    );
+    const count = items.length + merges.length;
+    setTotal((t) => t + count);
+    setSaved({ count, undo });
+    setNextRound((n) => n + 1);
+    endRound(false);
+  }
+
+  async function undoSaved() {
+    if (!saved) return;
+    setUndoing(true);
+    try {
+      await undoScanRoundAction(saved.undo);
+      setTotal((t) => t - saved.count);
+      setSaved(null);
+    } finally {
+      setUndoing(false);
     }
   }
 
   function close() {
-    if (uploadIds.length > 0) void discardPhotosAction(uploadIds);
+    endRound(true);
     router.push("/inventory");
   }
 
-  if (reviewing) {
-    const count = items.length;
-    const eyebrow = {
-      one: strings.reviewOne,
-      few: strings.reviewFew,
-      other: strings.reviewOther,
-    }[pluralCategory(count, lang)].replace("{count}", String(count));
+  if (round && view === "round") {
     return (
-      <main className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-        <DraftReview
-          title={strings.reviewTitle}
-          eyebrow={eyebrow}
-          hint={strings.reviewHint}
-          aiHint
-          back={strings.back}
-          onBack={() => setReviewing(false)}
-          items={items}
-          today={today}
-          lang={lang}
-          strings={strings.review}
-          locations={locations}
-          expiry={expiry}
-          onSave={async (confirmed) => {
-            await addPhotoItemsAction(confirmed, uploadIds);
-            router.push("/inventory");
-          }}
-        />
-      </main>
+      <RoundView
+        round={round.number}
+        photos={round.photos}
+        items={round.items}
+        status={round.status}
+        maxPhotos={MAX_PHOTOS}
+        today={today}
+        lang={lang}
+        strings={strings}
+        expiry={expiry}
+        onAddPhoto={() => setView("camera")}
+        onContinue={() => void approve()}
+        onDiscard={() => endRound(true)}
+        continuing={continuing}
+      />
     );
   }
 
-  const count = items.length;
-  const working = status.kind === "working";
+  if (round && view === "approve") {
+    return (
+      <ApproveView
+        round={round.number}
+        photos={round.photos.length}
+        items={round.items}
+        matches={matches}
+        today={today}
+        lang={lang}
+        strings={strings}
+        locations={locations}
+        expiry={expiry}
+        onBack={() => setView("round")}
+        onDiscard={() => endRound(true)}
+        onSave={save}
+      />
+    );
+  }
+
   const message = (camera: string) => {
-    if (status.kind === "working") return strings.working;
-    if (status.kind === "error") {
-      return {
-        failed: strings.failed,
-        too_large: strings.tooLarge,
-        budget_exceeded: strings.budgetExceeded,
-        nothing: strings.nothing,
-      }[status.reason];
+    if (uploading) return strings.working;
+    if (camera === "off") return strings.noCamera;
+    if (round) {
+      const count = String(round.photos.length + 1);
+      const unsure = round.items.find((item) => item.uncertain);
+      return unsure
+        ? s.aimClose.replace("{count}", count).replace("{name}", unsure.name)
+        : s.aimMore.replace("{count}", count);
     }
-    if (count > 0) {
-      return {
-        one: strings.foundOne,
-        few: strings.foundFew,
-        other: strings.foundOther,
-      }[pluralCategory(count, lang)].replace("{count}", String(count));
-    }
-    return camera === "off" ? strings.noCamera : strings.aim[mode];
+    if (mode === "receipt") return strings.aim.receipt;
+    return nextRound === 1
+      ? s.aimFirst
+      : s.aimNext.replace("{round}", String(nextRound));
   };
+
+  const notice = saved && (
+    <div
+      role="status"
+      className="bg-basil text-small flex w-full max-w-[420px] items-center gap-2.5 rounded-2xl px-3.5 py-3 font-semibold text-white shadow-lg"
+    >
+      <span className="text-basil flex size-5 items-center justify-center rounded-full bg-white">
+        <MaskIcon name="check" size={12} />
+      </span>
+      <span className="flex-1">
+        {plural(s.added, saved.count, lang).replace("{total}", String(total))}
+      </span>
+      <button
+        type="button"
+        disabled={undoing}
+        onClick={() => void undoSaved()}
+        className="text-turmeric underline disabled:opacity-50"
+      >
+        {s.undo}
+      </button>
+    </div>
+  );
 
   return (
     <CameraScreen
@@ -155,53 +303,64 @@ export function PhotoCapture({
       closeLabel={strings.close}
       onClose={close}
       topControl={
-        <div
-          role="radiogroup"
-          aria-label={strings.modeLabel}
-          className="text-small flex flex-1 rounded-full bg-white/18 p-1 font-semibold text-white"
-        >
-          {(["fridge", "receipt"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-              className={`flex-1 rounded-full px-3 py-2 ${
-                mode === m ? "text-ink bg-white" : "text-white"
-              }`}
-            >
-              {strings.modes[m]}
-            </button>
-          ))}
-        </div>
+        round ? (
+          <p className="text-small flex-1 text-right font-semibold">
+            <span className="rounded-full bg-white/18 px-3.5 py-2">
+              {s.roundLabel.replace("{round}", String(round.number))}
+            </span>
+          </p>
+        ) : (
+          <div
+            role="radiogroup"
+            aria-label={strings.modeLabel}
+            className="text-small flex flex-1 rounded-full bg-white/18 p-1 font-semibold text-white"
+          >
+            {(["fridge", "receipt"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => setMode(m)}
+                className={`flex-1 rounded-full px-3 py-2 ${
+                  mode === m ? "text-ink bg-white" : "text-white"
+                }`}
+              >
+                {strings.modes[m]}
+              </button>
+            ))}
+          </div>
+        )
       }
-      active={!reviewing}
+      active={view === "camera"}
       message={message}
+      notice={notice}
       galleryLabel={strings.gallery}
       drop={strings.drop}
       lens={strings.lens}
       shutterLabel={strings.shutter}
-      busy={working}
-      onPhotos={(photos) => void recognize(photos)}
-      doneLabel={strings.done}
-      doneCount={count}
-      onDone={() => setReviewing(true)}
+      busy={uploading}
+      onPhotos={(photos) => void addPhotos(photos)}
+      doneLabel={round ? s.toItems : strings.done}
+      doneCount={round ? round.photos.length : total}
+      onDone={() => (round ? setView("round") : router.push("/inventory"))}
       footer={
-        <div className="flex justify-center gap-5">
-          <Link
-            href="/inventory/add"
-            className="text-small font-semibold text-white/80 underline"
-          >
-            {strings.typeInstead}
-          </Link>
-          <Link
-            href="/inventory/check"
-            className="text-small font-semibold text-white/80 underline"
-          >
-            {strings.checkLink}
-          </Link>
-        </div>
+        !round && (
+          <div className="flex justify-center gap-5">
+            <Link
+              href="/inventory/add"
+              className="text-small font-semibold text-white/80 underline"
+            >
+              {strings.typeInstead}
+            </Link>
+            <Link
+              href="/inventory/check"
+              className="text-small font-semibold text-white/80 underline"
+            >
+              {strings.checkLink}
+            </Link>
+          </div>
+        )
       }
     />
   );

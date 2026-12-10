@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import {
   createIngredient,
   findIngredientIdsByName,
@@ -246,6 +246,82 @@ export async function updateItem(
     quantityAfter: set.quantity ?? null,
     userId: scope.userId,
   });
+}
+
+/** An item at home that a newly found item is the same food as. */
+export type InventoryMatch = {
+  id: string;
+  name: string;
+  quantity: string;
+  location: Location;
+};
+
+/**
+ * For each found item, the active item at home with the same catalog
+ * ingredient (preferring the same place), or null when it is new.
+ */
+export async function findInventoryMatches(
+  db: Database,
+  householdId: string,
+  lang: string,
+  found: { name: string; location: Location }[],
+): Promise<(InventoryMatch | null)[]> {
+  if (found.length === 0) return [];
+  const active = await listActiveItems(db, householdId, lang);
+  const result: (InventoryMatch | null)[] = [];
+  for (const item of found) {
+    const ids = new Set(
+      await findIngredientIdsByName(db, item.name.trim(), lang),
+    );
+    const same = active.filter((row) => ids.has(row.ingredientId));
+    const match = same.find((row) => row.location === item.location) ?? same[0];
+    result.push(
+      match
+        ? {
+            id: match.id,
+            name: match.name,
+            quantity: match.quantity,
+            location: match.location,
+          }
+        : null,
+    );
+  }
+  return result;
+}
+
+/** How long a saved scan round can still be taken back. */
+export const UNDO_MINUTES = 30;
+
+/**
+ * Takes back a scan round: deletes the items it added (only while they are
+ * fresh and unchanged) and puts back the quantities it merged into.
+ */
+export async function undoAddedItems(
+  db: Database,
+  scope: Scope,
+  added: string[],
+  restored: { id: string; quantity: string }[],
+) {
+  if (added.length > 0) {
+    const since = new Date(Date.now() - UNDO_MINUTES * 60_000);
+    const untouched = sql`not exists (select 1 from ${inventoryEvent} where ${inventoryEvent.inventoryItemId} = ${inventoryItem.id} and ${inventoryEvent.kind} <> 'added')`;
+    await db
+      .delete(inventoryItem)
+      .where(
+        and(
+          inArray(inventoryItem.id, added),
+          eq(inventoryItem.householdId, scope.householdId),
+          eq(inventoryItem.status, "active"),
+          gt(inventoryItem.createdAt, since),
+          untouched,
+        ),
+      );
+  }
+  for (const { id, quantity } of restored) {
+    await updateItem(db, scope, id, { quantity }).catch(() => {
+      // Gone meanwhile (e.g. used up on another phone).
+    });
+  }
 }
 
 /** Catalog details for names that already exist, keyed by lowercased name. */

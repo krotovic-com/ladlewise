@@ -1,5 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { E2E_COOK, signInWithEmailLink } from "./fixtures";
+
+/** Set E2E_SHOTS=<dir> to save screenshots for review. */
+async function shot(page: Page, name: string) {
+  if (process.env.E2E_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.E2E_SHOTS}/phone-${name}.png`,
+      fullPage: true,
+    });
+  }
+}
 
 // One household, changed step by step.
 test.describe.configure({ mode: "serial" });
@@ -93,29 +103,76 @@ test("adds groceries from a note and keeps the inventory up to date", async ({
   await expect(page.getByRole("button", { name: "Vše · 3" })).toBeVisible();
 });
 
-test("adds groceries from a receipt photo", async ({ page }) => {
+test("adds groceries from a receipt photo, round by round", async ({
+  page,
+}) => {
   await signInWithEmailLink(page, E2E_COOK.email);
   await page.goto("/inventory");
   await expect(page.getByRole("button", { name: "Vše · 3" })).toBeVisible();
   await page.getByRole("link", { name: "Přidat" }).click();
 
   // No camera in the test browser: the gallery still works.
-  const status = page.getByRole("status");
-  await expect(status).toContainText("Fotoaparát se nepodařilo spustit");
+  await expect(page.getByRole("status")).toContainText(
+    "Fotoaparát se nepodařilo spustit",
+  );
   await page.getByRole("radio", { name: "Účtenka" }).click();
-  await page
-    .getByTestId("photo-input")
-    .setInputFiles("tests/fixtures/photos/receipt.jpg");
-  await expect(status).toContainText(
-    "Rozpoznány 3 položky · můžete přidat další fotku",
+  const receipt = "tests/fixtures/photos/receipt.jpg";
+  await page.getByTestId("photo-input").setInputFiles(receipt);
+
+  // Step 2: what the AI found on the round's photos.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Co je na fotce" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Kolo 1 · 1 fotka · AI našla 3 položky"),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Fotka 1" })).toBeVisible();
+  await shot(page, "scan-round");
+  await page.getByRole("button", { name: "Ke schválení" }).click();
+
+  // Step 3: approve. Nothing of it is at home yet.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Schválit a přidat" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Už máte doma" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Přidat 3 položky" }).click();
+
+  // Back on the camera for the next round, with a running count.
+  await expect(page.getByRole("status").first()).toContainText(
+    "Přidány 3 položky · celkem 3",
+  );
+  const done = page.getByRole("button", { name: /^Hotovo/ });
+  await expect(done).toContainText("3");
+  await shot(page, "scan-next-round");
+
+  // The same receipt again: everything is already at home.
+  await page.getByTestId("photo-input").setInputFiles(receipt);
+  await expect(
+    page.getByText("Kolo 2 · 1 fotka · AI našla 3 položky"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Ke schválení" }).click();
+  const have = page.getByRole("region", { name: "Už máte doma" });
+  await expect(have.getByRole("listitem")).toHaveCount(3);
+  const butter = have.getByRole("radiogroup", { name: "Co s položkou Máslo" });
+  await expect(
+    butter.getByRole("radio", { name: "Přičíst → 500 g" }),
+  ).toBeChecked();
+  await have
+    .getByRole("radiogroup", { name: "Co s položkou Bílý jogurt" })
+    .getByRole("radio", { name: "Vynechat" })
+    .click();
+  await shot(page, "scan-approve");
+  await page.getByRole("button", { name: "Přidat 2 položky" }).click();
+  await expect(page.getByRole("status").first()).toContainText(
+    "Přidány 2 položky · celkem 5",
   );
 
-  await page.getByRole("button", { name: /^Hotovo/ }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Kontrola položek" }),
-  ).toBeVisible();
-  await expect(page.getByText("Z fotek · 3 položky")).toBeVisible();
-  await page.getByRole("button", { name: "Uložit 3 položky" }).click();
+  // Take the round back.
+  await page.getByRole("button", { name: "Vrátit" }).click();
+  await expect(done).toContainText("3");
+  await done.click();
 
   await expect(page).toHaveURL(/\/inventory$/);
   await expect(page.getByRole("button", { name: "Vše · 6" })).toBeVisible();

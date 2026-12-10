@@ -7,7 +7,8 @@ import { ChipButton, chipClass } from "@/components/ui/chip";
 import { MaskIcon } from "@/components/ui/mask-icon";
 import { pluralCategory } from "@/lib/i18n/format";
 import { expiryLabel, type ExpiryStrings } from "./expiry";
-import type { Location } from "./server/items";
+import { addQuantities } from "./quantity";
+import type { InventoryMatch, Location } from "./server/items";
 import type { DraftItem } from "./server/parse";
 import type { LocationStrings } from "./strings";
 
@@ -39,7 +40,30 @@ export type ReviewStrings = {
   expiryAdd: string;
 };
 
-type Row = DraftItem & { key: number; included: boolean; editing: boolean };
+/** Texts for items that are already at home (scan approval). */
+export type MatchStrings = {
+  newItems: string;
+  have: string;
+  haveDetail: string;
+  choice: string;
+  merge: string;
+  separate: string;
+  skip: string;
+};
+
+/** Add the found quantity to the item at home, keep it apart, or drop it. */
+type Choice = "merge" | "separate" | "skip";
+
+/** A found quantity to add to an item at home. */
+export type Merge = { id: string; quantity: string };
+
+type Row = DraftItem & {
+  key: number;
+  included: boolean;
+  editing: boolean;
+  match?: InventoryMatch;
+  choice: Choice;
+};
 
 function toDraft(row: Row): DraftItem {
   return {
@@ -57,23 +81,35 @@ function toDraft(row: Row): DraftItem {
 /**
  * Review proposed items before saving (Figma frame 04): tap a row to edit,
  * tick to include, then save them all at once.
+ *
+ * With `matches` (scan approval, Figma frame 26), items that are already at
+ * home get their own section: add the found quantity to the item at home
+ * (the default), keep it as a new item, or skip it.
  */
 export function ReviewItems({
   initial,
+  matches,
   today,
   lang,
   strings,
+  matchStrings,
   locations,
   expiry,
+  secondary,
   onSave,
 }: {
   initial: DraftItem[];
+  /** For each item in `initial`, the same food at home, or null. */
+  matches?: (InventoryMatch | null)[];
   today: string;
   lang: string;
   strings: ReviewStrings;
+  matchStrings?: MatchStrings;
   locations: LocationStrings;
   expiry: ExpiryStrings;
-  onSave: (items: DraftItem[]) => Promise<void>;
+  /** Replaces the "+ Ručně" button. */
+  secondary?: { label: string; onClick: () => void };
+  onSave: (items: DraftItem[], merges: Merge[]) => Promise<void>;
 }) {
   const [rows, setRows] = useState<Row[]>(() =>
     initial.map((item, key) => ({
@@ -82,11 +118,25 @@ export function ReviewItems({
       // Unsure items wait for a tick.
       included: !item.uncertain,
       editing: false,
+      match: matches?.[key] ?? undefined,
+      choice: "merge",
     })),
   );
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
-  const included = rows.filter((r) => r.included && r.name.trim());
+  const fresh = rows.filter((r) => !r.match);
+  const known = rows.filter((r) => r.match);
+  const included = [
+    ...fresh.filter((r) => r.included && r.name.trim()),
+    ...known.filter((r) => r.choice === "separate"),
+  ];
+  const merges: Merge[] = known
+    .filter((r) => r.choice === "merge")
+    .map((r) => ({
+      id: r.match!.id,
+      quantity: addQuantities(r.match!.quantity, r.quantity),
+    }));
+  const count = included.length + merges.length;
 
   const update = (key: number, changes: Partial<Row>) =>
     setRows((all) =>
@@ -97,10 +147,7 @@ export function ReviewItems({
     one: strings.saveOne,
     few: strings.saveFew,
     other: strings.saveOther,
-  }[pluralCategory(included.length, lang)].replace(
-    "{count}",
-    String(included.length),
-  );
+  }[pluralCategory(count, lang)].replace("{count}", String(count));
 
   return (
     <>
@@ -109,7 +156,7 @@ export function ReviewItems({
           <p className="text-body text-ink-muted">{strings.empty}</p>
         )}
         {LOCATIONS.map((location) => {
-          const list = rows.filter((r) => r.location === location);
+          const list = fresh.filter((r) => r.location === location);
           if (list.length === 0) return null;
           return (
             <section
@@ -156,6 +203,28 @@ export function ReviewItems({
             </section>
           );
         })}
+        {known.length > 0 && matchStrings && (
+          <section
+            aria-label={matchStrings.have}
+            className="flex flex-col gap-3"
+          >
+            <h2 className="text-caption text-ink-muted flex items-center gap-2 font-medium uppercase">
+              <MaskIcon name="fridge" size={16} />
+              {matchStrings.have} · {known.length}
+            </h2>
+            <ul className="flex flex-col gap-2.5">
+              {known.map((row) => (
+                <KnownRow
+                  key={row.key}
+                  row={row}
+                  strings={matchStrings}
+                  locations={locations}
+                  onChoose={(choice) => update(row.key, { choice })}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
         {failed && (
           <p role="alert" className="text-small text-tomato">
             {strings.saveFailed}
@@ -164,35 +233,46 @@ export function ReviewItems({
       </div>
 
       <footer className="border-line sticky bottom-0 -mx-5 mt-auto flex gap-2.5 border-t bg-white px-5 pt-3 pb-[max(32px,env(safe-area-inset-bottom))]">
+        {secondary ? (
+          <Button
+            variant="ghost"
+            className="w-auto px-5"
+            onClick={secondary.onClick}
+          >
+            {secondary.label}
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            className="w-auto"
+            onClick={() =>
+              setRows((all) => [
+                ...all,
+                {
+                  key: Math.max(-1, ...all.map((r) => r.key)) + 1,
+                  name: "",
+                  quantity: "",
+                  location: "fridge",
+                  expiresOn: null,
+                  expirySource: null,
+                  uncertain: false,
+                  included: true,
+                  editing: true,
+                  choice: "merge",
+                },
+              ])
+            }
+          >
+            {strings.manual}
+          </Button>
+        )}
         <Button
-          variant="secondary"
-          className="w-auto"
-          onClick={() =>
-            setRows((all) => [
-              ...all,
-              {
-                key: Math.max(-1, ...all.map((r) => r.key)) + 1,
-                name: "",
-                quantity: "",
-                location: "fridge",
-                expiresOn: null,
-                expirySource: null,
-                uncertain: false,
-                included: true,
-                editing: true,
-              },
-            ])
-          }
-        >
-          {strings.manual}
-        </Button>
-        <Button
-          disabled={pending || included.length === 0}
+          disabled={pending || count === 0}
           onClick={() => {
             setFailed(false);
             startTransition(async () => {
               try {
-                await onSave(included.map(toDraft));
+                await onSave(included.map(toDraft), merges);
               } catch {
                 setFailed(true);
               }
@@ -203,6 +283,61 @@ export function ReviewItems({
         </Button>
       </footer>
     </>
+  );
+}
+
+/** An item already at home: add to it, keep apart, or skip (frame 26). */
+function KnownRow({
+  row,
+  strings,
+  locations,
+  onChoose,
+}: {
+  row: Row;
+  strings: MatchStrings;
+  locations: LocationStrings;
+  onChoose: (choice: Choice) => void;
+}) {
+  const match = row.match!;
+  const sum = addQuantities(match.quantity, row.quantity);
+  const choices: { value: Choice; text: string }[] = [
+    { value: "merge", text: strings.merge.replace("{quantity}", sum) },
+    { value: "separate", text: strings.separate },
+    { value: "skip", text: strings.skip },
+  ];
+  return (
+    <li className="bg-cream border-turmeric flex flex-col gap-3 rounded-2xl border-[1.5px] p-3.5">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-body font-semibold">{match.name}</span>
+        <span className="text-small text-ink-muted">
+          {strings.haveDetail
+            .replace(
+              "{have}",
+              [match.quantity, locations[match.location]]
+                .filter(Boolean)
+                .join(", "),
+            )
+            .replace("{found}", row.quantity || "?")}
+        </span>
+      </div>
+      <div
+        role="radiogroup"
+        aria-label={strings.choice.replace("{name}", match.name)}
+        className="flex flex-wrap gap-2"
+      >
+        {choices.map((choice) => (
+          <ChipButton
+            key={choice.value}
+            role="radio"
+            aria-checked={row.choice === choice.value}
+            variant={row.choice === choice.value ? "selected" : "default"}
+            onClick={() => onChoose(choice.value)}
+          >
+            {choice.text}
+          </ChipButton>
+        ))}
+      </div>
+    </li>
   );
 }
 
