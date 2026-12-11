@@ -10,10 +10,13 @@ import { currentLang } from "@/lib/i18n/server";
 import {
   addItems,
   CATEGORIES,
+  findInventoryMatches,
   finishItem,
+  listActiveItems,
   LOCATIONS,
   updateItem,
   recordUsedSome,
+  undoAddedItems,
 } from "./server/items";
 import { draftItemsFromText, MAX_TEXT_LENGTH } from "./server/parse";
 import { draftItemsFromPhotos } from "./server/photos";
@@ -96,20 +99,59 @@ export async function draftFromPhotosAction(
   );
 }
 
-/**
- * Saves the confirmed items and lets the photos go: fridge photos are
- * deleted now, receipts are kept for 30 days.
- */
-export async function addPhotoItemsAction(items: unknown, ids: string[]) {
+/** For each found item, the same food already at home (or null). */
+export async function matchInventoryAction(found: unknown) {
   const s = await scope();
-  const parsed = z.array(newItemSchema).min(1).max(100).parse(items);
-  await addItems(getDb(), s, parsed);
-  await settleUploads(
-    getDb(),
-    getStorage(),
-    s.householdId,
-    uploadIds.parse(ids),
+  const parsed = z
+    .array(z.object({ name, location: z.enum(LOCATIONS) }))
+    .max(100)
+    .parse(found);
+  return findInventoryMatches(getDb(), s.householdId, s.lang, parsed);
+}
+
+const mergesSchema = z.array(z.object({ id: z.uuid(), quantity })).max(100);
+
+/**
+ * Saves one scan round: adds the new items, adds found quantities to items
+ * already at home, and lets the round's photos go. Returns what is needed
+ * to take the round back.
+ */
+export async function addScanRoundAction(
+  items: unknown,
+  merges: unknown,
+  ids: string[],
+) {
+  const s = await scope();
+  const db = getDb();
+  const parsedItems = z.array(newItemSchema).max(100).parse(items);
+  const parsedMerges = mergesSchema.parse(merges);
+  if (parsedItems.length + parsedMerges.length === 0) {
+    throw new Error("Nothing to save.");
+  }
+  const active = new Map(
+    (await listActiveItems(db, s.householdId, s.lang)).map((i) => [i.id, i]),
   );
+  const restored: { id: string; quantity: string }[] = [];
+  for (const merge of parsedMerges) {
+    const current = active.get(merge.id);
+    if (!current) continue;
+    await updateItem(db, s, merge.id, { quantity: merge.quantity });
+    restored.push({ id: merge.id, quantity: current.quantity });
+  }
+  const added =
+    parsedItems.length > 0 ? await addItems(db, s, parsedItems) : [];
+  await settleUploads(db, getStorage(), s.householdId, uploadIds.parse(ids));
+  changed();
+  return { added, restored };
+}
+
+/** Takes back the round `addScanRoundAction` just saved. */
+export async function undoScanRoundAction(undo: unknown) {
+  const s = await scope();
+  const { added, restored } = z
+    .object({ added: z.array(z.uuid()).max(100), restored: mergesSchema })
+    .parse(undo);
+  await undoAddedItems(getDb(), s, added, restored);
   changed();
 }
 

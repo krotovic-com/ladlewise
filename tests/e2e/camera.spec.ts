@@ -3,6 +3,8 @@ import { E2E_VIEWERS, signInWithEmailLink } from "./fixtures";
 
 // Runs in the "phone" project. The test browser has no camera, so this fakes
 // a phone whose browser opens the telephoto lens for facingMode "environment".
+// Like many phones, it streams from one camera at a time: a camera opened
+// while another one is still on gives a muted track with no picture.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const lenses = [
@@ -10,7 +12,12 @@ test.beforeEach(async ({ page }) => {
       { deviceId: "wide", label: "Back Camera" },
       { deviceId: "front", label: "Front Camera" },
     ];
-    const log = { opened: [] as string[], zoom: [] as number[] };
+    const log = {
+      opened: [] as string[],
+      zoom: [] as number[],
+      black: 0,
+    };
+    const live = new Set<MediaStreamTrack>();
     window.cameraLog = log;
     const devices = navigator.mediaDevices;
     devices.enumerateDevices = async () =>
@@ -23,6 +30,8 @@ test.beforeEach(async ({ page }) => {
       const exact = (video.deviceId as ConstrainDOMStringParameters)?.exact;
       const id = typeof exact === "string" ? exact : "tele";
       log.opened.push(id);
+      const black = live.size > 0;
+      if (black) log.black++;
       const canvas = document.createElement("canvas");
       canvas.width = 640;
       canvas.height = 480;
@@ -31,10 +40,21 @@ test.beforeEach(async ({ page }) => {
         context.fillStyle = id === "wide" ? "#5a7d3a" : "#b33";
         context.fillRect(0, 0, 640, 480);
       };
-      draw();
-      setInterval(draw, 100);
       const stream = canvas.captureStream(10);
       const track = stream.getVideoTracks()[0];
+      if (black) {
+        Object.defineProperty(track, "muted", { get: () => true });
+      } else {
+        draw();
+        setInterval(draw, 100);
+      }
+      live.add(track);
+      const stop = track.stop.bind(track);
+      track.stop = () => {
+        live.delete(track);
+        stop();
+      };
+      window.cameraTrack = track;
       let zoom = 1;
       track.getSettings = () => ({ deviceId: id, zoom }) as MediaTrackSettings;
       track.getCapabilities = () =>
@@ -59,10 +79,11 @@ test("opens the main lens and lets the person change lens and zoom", async ({
   const lens = page.getByRole("radiogroup", { name: "Objektiv" });
   await expect(lens.getByRole("radio")).toHaveText(["Tele", "1×"]);
   await expect(lens.getByRole("radio", { name: "1×" })).toBeChecked();
-  expect(await page.evaluate(() => window.cameraLog.opened)).toEqual([
-    "tele",
-    "wide",
-  ]);
+  // The telephoto camera is closed before the wide one opens.
+  expect(await page.evaluate(() => window.cameraLog)).toMatchObject({
+    opened: ["tele", "wide"],
+    black: 0,
+  });
 
   const zoom = page.getByRole("radiogroup", { name: "Přiblížení" });
   await expect(zoom.getByRole("radio")).toHaveText(["1×", "2×", "3×"]);
@@ -81,6 +102,7 @@ test("opens the main lens and lets the person change lens and zoom", async ({
   expect(await page.evaluate(() => window.cameraLog)).toEqual({
     opened: ["wide"],
     zoom: [2],
+    black: 0,
   });
 
   // The telephoto lens has no zoom range here.
@@ -89,8 +111,32 @@ test("opens the main lens and lets the person change lens and zoom", async ({
   await expect(zoom).toHaveCount(0);
 });
 
+test("reopens a camera the phone took away", async ({ page }) => {
+  await signInWithEmailLink(page, E2E_VIEWERS.phone.email);
+  await page.goto("/inventory/photo");
+  const shutter = page.getByRole("button", { name: "Vyfotit" });
+  await expect(shutter).toBeEnabled();
+
+  // E.g. after the app was in the background, the camera has ended.
+  await page.evaluate(() => {
+    const track = window.cameraTrack;
+    track.stop();
+    track.dispatchEvent(new Event("ended"));
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.cameraLog.opened))
+    .toEqual(["tele", "wide", "wide"]);
+  await expect(shutter).toBeEnabled();
+  expect(
+    await page.evaluate(
+      () => (document.querySelector("video")?.videoWidth ?? 0) > 0,
+    ),
+  ).toBe(true);
+});
+
 declare global {
   interface Window {
-    cameraLog: { opened: string[]; zoom: number[] };
+    cameraLog: { opened: string[]; zoom: number[]; black: number };
+    cameraTrack: MediaStreamTrack;
   }
 }

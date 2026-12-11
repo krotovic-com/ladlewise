@@ -4,10 +4,12 @@ import { eq, like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addItems,
+  findInventoryMatches,
   finishItem,
   listActiveItems,
   updateItem,
   recordUsedSome,
+  undoAddedItems,
 } from "@/features/inventory/server/items";
 import { draftItemsFromText } from "@/features/inventory/server/parse";
 import type { AiDeps } from "@/lib/ai/run";
@@ -123,6 +125,77 @@ describe("inventory items", () => {
       finishItem(db, { ...other, lang: "cs" }, id!, "thrown_away"),
     ).rejects.toThrow();
     expect(await listActiveItems(db, other.householdId, "cs")).toEqual([]);
+  });
+});
+
+describe("scan rounds", () => {
+  it("finds items that are already at home, preferring the same place", async () => {
+    const [frozen, fridge] = await addItems(db, scope, [
+      { ...milk, location: "freezer" },
+      milk,
+    ]);
+    const matches = await findInventoryMatches(db, scope.householdId, "cs", [
+      { name: "mléko polotučné", location: "fridge" },
+      { name: "Máslo", location: "fridge" },
+      { name: "Mléko polotučné", location: "pantry" },
+    ]);
+    expect(matches[0]).toEqual({
+      id: fridge,
+      name: "Mléko polotučné",
+      quantity: "asi 1 l",
+      location: "fridge",
+    });
+    expect(matches[1]).toBeNull();
+    expect([frozen, fridge]).toContain(matches[2]!.id);
+
+    const other = await seedOwner(db, {
+      email: "other@example.com",
+      name: "Other",
+      household: "Other",
+    });
+    expect(
+      await findInventoryMatches(db, other.householdId, "cs", [
+        { name: "Mléko polotučné", location: "fridge" },
+      ]),
+    ).toEqual([null]);
+  });
+
+  it("takes back a round: removes fresh items, restores quantities", async () => {
+    const [home, used] = await addItems(db, scope, [milk, milk]);
+    await updateItem(db, scope, home!, { quantity: "asi 2 l" });
+    const [fresh, changed] = await addItems(db, scope, [
+      { ...milk, name: "Máslo", quantity: "250 g" },
+      { ...milk, name: "Vejce", quantity: "6 ks" },
+    ]);
+    // Changed after the round: no longer the round's to take back.
+    await recordUsedSome(db, scope, changed!, "4 ks");
+    await finishItem(db, scope, used!, "used_up");
+
+    await undoAddedItems(
+      db,
+      scope,
+      [fresh!, changed!],
+      [
+        { id: home!, quantity: "asi 1 l" },
+        { id: used!, quantity: "asi 1 l" },
+      ],
+    );
+    const rows = await listActiveItems(db, scope.householdId, "cs");
+    expect(rows.map((r) => [r.name, r.quantity]).sort()).toEqual([
+      ["Mléko polotučné", "asi 1 l"],
+      ["Vejce", "4 ks"],
+    ]);
+  });
+
+  it("never takes back another household's items", async () => {
+    const [id] = await addItems(db, scope, [milk]);
+    const other = await seedOwner(db, {
+      email: "other@example.com",
+      name: "Other",
+      household: "Other",
+    });
+    await undoAddedItems(db, { ...other, lang: "cs" }, [id!], []);
+    expect(await listActiveItems(db, scope.householdId, "cs")).toHaveLength(1);
   });
 });
 

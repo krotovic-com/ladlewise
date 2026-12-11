@@ -77,6 +77,37 @@ function stopStream(stream: MediaStream | undefined) {
   stream?.getTracks().forEach((track) => track.stop());
 }
 
+const FIRST_FRAME_MS = 2500;
+/** Reopens a camera that shows no picture this many times before giving up. */
+const BLACK_RETRIES = 2;
+
+/**
+ * Resolves true once the video has a picture from a live, unmuted track,
+ * false after `ms`. Polls, because a hidden video gets no frame callbacks.
+ */
+function firstFrame(
+  video: HTMLVideoElement,
+  track: MediaStreamTrack,
+  ms: number,
+): Promise<boolean> {
+  const ready = () =>
+    video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+    video.videoWidth > 0 &&
+    track.readyState === "live" &&
+    !track.muted;
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      if (ready()) resolve(true);
+      else if (Date.now() - started >= ms) resolve(false);
+      else setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export type CameraZoom = { presets: number[]; value: number };
 
 export type Camera = {
@@ -94,6 +125,10 @@ export type Camera = {
  * Starts the back camera into `videoRef` while `active` is true. Opens the
  * lens and zoom the person picked last time, else the main wide lens (some
  * phones otherwise open the telephoto one).
+ *
+ * Many phones stream from one camera at a time, so a camera is always closed
+ * before another one opens. A camera that shows no picture is reopened, and
+ * so is one the phone took away (e.g. while the app was in the background).
  */
 export function useCamera(
   videoRef: RefObject<HTMLVideoElement | null>,
@@ -105,43 +140,94 @@ export function useCamera(
   const [zoom, setZoomState] = useState<CameraZoom>();
   // The lens the person tapped; reopens the camera.
   const [requested, setRequested] = useState<string>();
+  // Bumped to reopen the camera after the phone ended it.
+  const [restarts, setRestarts] = useState(0);
   const trackRef = useRef<MediaStreamTrack | null>(null);
+  // The lens that was on, so a reopened camera keeps it.
+  const openLens = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!active) return;
     let stream: MediaStream | undefined;
     let cancelled = false;
+    let track: MediaStreamTrack | undefined;
+
+    /** Closes the open camera, then opens `deviceId` (or the default). */
+    async function open(deviceId?: string): Promise<MediaStream> {
+      stopStream(stream);
+      stream = undefined;
+      const opened = await openCamera(deviceId);
+      if (cancelled) {
+        stopStream(opened);
+        throw new Error("cancelled");
+      }
+      stream = opened;
+      return opened;
+    }
+
+    const onEnded = () => {
+      if (!cancelled) setRestarts((n) => n + 1);
+    };
+    // A track that stays muted while the page is visible shows no picture.
+    let muteTimer: ReturnType<typeof setTimeout> | undefined;
+    const onMute = () => {
+      clearTimeout(muteTimer);
+      muteTimer = setTimeout(() => {
+        if (track?.muted && document.visibilityState === "visible") onEnded();
+      }, FIRST_FRAME_MS);
+    };
+    const onUnmute = () => clearTimeout(muteTimer);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !track) return;
+      if (track.readyState === "ended") onEnded();
+      else if (track.muted) onMute();
+    };
+
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error();
         const saved = readSaved();
-        let wanted = requested ?? saved?.deviceId;
+        let wanted = requested ?? openLens.current ?? saved?.deviceId;
         if (wanted) {
-          stream = await openCamera(wanted).catch(() => undefined);
-          if (!stream) wanted = undefined;
+          await open(wanted).catch((error: Error) => {
+            if (error.message === "cancelled") throw error;
+            wanted = undefined;
+          });
         }
-        stream ??= await openCamera();
-        if (cancelled) return stopStream(stream);
+        if (!stream) await open();
         const found = backLenses(
           await navigator.mediaDevices.enumerateDevices(),
         );
-        let track = stream.getVideoTracks()[0];
+        if (cancelled) return;
         const preferred = preferredLens(found);
         if (
           !wanted &&
           preferred &&
-          preferred.deviceId !== track.getSettings().deviceId
+          preferred.deviceId !==
+            stream!.getVideoTracks()[0].getSettings().deviceId
         ) {
-          const better = await openCamera(preferred.deviceId).catch(
-            () => undefined,
-          );
-          if (better) {
-            stopStream(stream);
-            stream = better;
-            track = stream.getVideoTracks()[0];
-          }
+          await open(preferred.deviceId).catch(async (error: Error) => {
+            if (error.message === "cancelled") throw error;
+            await open();
+          });
         }
-        if (cancelled) return stopStream(stream);
+
+        const video = videoRef.current!;
+        for (let attempt = 0; ; attempt++) {
+          track = stream!.getVideoTracks()[0];
+          video.srcObject = stream!;
+          video.play().catch(() => undefined);
+          if (await firstFrame(video, track, FIRST_FRAME_MS)) break;
+          if (cancelled) return;
+          if (attempt >= BLACK_RETRIES) throw new Error("no picture");
+          // No picture: give the phone a moment to free the camera, reopen.
+          const deviceId = track.getSettings().deviceId;
+          stopStream(stream);
+          stream = undefined;
+          await wait(300);
+          await open(deviceId);
+        }
+        if (cancelled) return;
 
         const current = track.getSettings().deviceId;
         const range = (track.getCapabilities?.() as ZoomCapabilities)?.zoom;
@@ -159,15 +245,17 @@ export function useCamera(
             .then(() => (value = savedZoom))
             .catch(() => undefined);
         }
+        if (cancelled) return;
         trackRef.current = track;
+        openLens.current = current;
+        track.addEventListener("ended", onEnded);
+        track.addEventListener("mute", onMute);
+        track.addEventListener("unmute", onUnmute);
+        document.addEventListener("visibilitychange", onVisible);
         setLenses(found);
         setLensId(current);
         setZoomState(presets.length > 1 ? { presets, value } : undefined);
-
-        const video = videoRef.current!;
-        video.srcObject = stream;
-        await video.play();
-        if (!cancelled) setState("on");
+        setState("on");
       } catch {
         if (!cancelled) setState("off");
       }
@@ -175,9 +263,14 @@ export function useCamera(
     return () => {
       cancelled = true;
       trackRef.current = null;
+      clearTimeout(muteTimer);
+      track?.removeEventListener("ended", onEnded);
+      track?.removeEventListener("mute", onMute);
+      track?.removeEventListener("unmute", onUnmute);
+      document.removeEventListener("visibilitychange", onVisible);
       stopStream(stream);
     };
-  }, [active, videoRef, requested]);
+  }, [active, videoRef, requested, restarts]);
 
   return {
     state,
@@ -274,7 +367,7 @@ function LensControls({
   if (!choose && !camera.zoom) return null;
   const names = lensNames(camera.lenses, strings.kinds);
   return (
-    <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-2">
       {choose && (
         <Chips
           label={strings.lens}
@@ -327,6 +420,7 @@ export function CameraScreen({
   footer,
   drop,
   lens,
+  notice,
 }: {
   title: string;
   closeLabel: string;
@@ -345,6 +439,8 @@ export function CameraScreen({
   footer?: React.ReactNode;
   drop?: DropStrings;
   lens: LensStrings;
+  /** Shown over the top of the viewfinder, e.g. "4 items added". */
+  notice?: React.ReactNode;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -420,6 +516,7 @@ export function CameraScreen({
             </Button>
           </div>
           <aside className="bg-ink flex flex-col gap-4 rounded-[24px] p-5 text-white">
+            {notice}
             {topControl}
             <p
               role="status"
@@ -470,7 +567,10 @@ export function CameraScreen({
             playsInline
             className={`h-full w-full object-cover ${camera.state === "on" ? "" : "hidden"}`}
           />
-          <LensControls camera={camera} strings={lens} />
+          <div className="absolute inset-x-3 top-3 flex flex-col items-center gap-2">
+            {notice}
+            <LensControls camera={camera} strings={lens} />
+          </div>
           <p
             role="status"
             className="bg-ink/85 text-small absolute inset-x-4 bottom-4 flex items-center gap-2 rounded-2xl px-4 py-2.5"
